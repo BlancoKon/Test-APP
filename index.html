@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>齒輪加工紀錄系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f0ede8;--bg2:#e8e4de;--surface:#faf8f5;--surface2:#f2efe9;
+  --border:#d4cfc7;--border2:#c4bdb3;
+  --ink:#1a1714;--ink2:#4a4540;--ink3:#8a8078;
+  --accent:#b85c2a;--accent2:#7a3d1a;--accent-bg:rgba(184,92,42,.09);
+  --blue:#2a5c8a;--green:#2a7a4a;--red:#8a2a2a;
+  --mono:'IBM Plex Mono',monospace;--sans:'Noto Sans TC',sans-serif;
+  --r:3px;--sh:0 2px 12px rgba(26,23,20,.10);--sh2:0 4px 24px rgba(26,23,20,.16);
+  /* Spacing */
+  --sp-xs:5px;--sp-sm:8px;--sp-md:13px;--sp-lg:16px;--sp-xl:20px;
+  /* Font sizes */
+  --fs-xs:10px;--fs-sm:11px;--fs-base:13px;--fs-md:14px;--fs-lg:15px;--fs-xl:22px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+#app{display:flex;flex-direction:column;min-height:100vh}
+
+/* Topbar */
+.topbar{background:var(--ink);color:var(--bg);padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;gap:10px}
+.topbar-brand{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.topbar-brand svg{width:22px;height:22px}
+.topbar-title{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;white-space:nowrap}
+.topbar-sub{font-size:11px;color:#888;white-space:nowrap}
+.topbar-actions{display:flex;gap:7px}
+
+/* Breadcrumb */
+.breadcrumb{background:var(--surface);border-bottom:1px solid var(--border);padding:9px 16px;display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink3);flex-wrap:wrap;min-height:38px}
+.bc-item{cursor:pointer;transition:color .15s;white-space:nowrap}
+.bc-item:hover{color:var(--accent)}
+.bc-item.active{color:var(--ink);font-weight:500;cursor:default}
+.bc-sep{color:var(--border2);font-size:12px}
+
+/* Content */
+.content{flex:1;padding:20px 16px;max-width:960px;width:100%;margin:0 auto}
+
+/* Buttons */
+.btn{font-family:var(--mono);font-size:12px;padding:8px 15px;border:1.5px solid;cursor:pointer;letter-spacing:.5px;transition:all .15s;display:inline-flex;align-items:center;gap:6px;border-radius:var(--r);white-space:nowrap;background:transparent}
+.btn-solid{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-solid:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-primary{border-color:var(--accent);color:var(--accent)}
+.btn-primary:hover{background:var(--accent);color:#fff}
+.btn-blue{border-color:var(--blue);color:var(--blue)}
+.btn-blue:hover{background:var(--blue);color:#fff}
+.btn-ghost{border-color:var(--border2);color:var(--ink2);background:var(--surface2)}
+.btn-ghost:hover{border-color:var(--ink2);color:var(--ink);background:var(--bg2)}
+.btn-danger{border-color:var(--red);color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Section header */
+.sec-hdr{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;gap:10px;flex-wrap:wrap}
+.sec-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.sec-title{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.3px}
+.sec-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* Search */
+.search-wrap{display:flex;align-items:center;background:var(--bg);border:1.5px solid var(--border);border-radius:24px;overflow:hidden;transition:border-color .2s,box-shadow .2s;min-width:160px;flex:1;max-width:300px}
+.search-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(140,90,60,.1)}
+.search-wrap input{border:none;background:transparent;color:var(--ink);padding:9px 4px 9px 16px;font-family:inherit;font-size:14px;outline:none;flex:1;min-width:0}
+.search-wrap input::placeholder{color:var(--ink3)}
+.search-icon{padding:0 13px 0 6px;color:var(--ink3);font-size:16px;flex-shrink:0;user-select:none;line-height:1;cursor:default}
+.search-clear{background:none;border:none;color:var(--ink3);font-size:13px;padding:0 6px;cursor:pointer;line-height:1;flex-shrink:0;transition:color .15s;display:none}
+.search-clear.visible{display:block}
+.search-clear:hover{color:var(--accent)}
+
+/* ── Read view cards ── */
+.rv-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden}
+.rv-card-hdr{background:var(--ink);color:#fff;padding:11px 16px;font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+.rv-card-hdr .rv-num{background:rgba(255,255,255,.25);width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:var(--mono);flex-shrink:0}
+.rv-body{padding:16px}
+/* 2-col grid for fields */
+.rv-fields{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.rv-field{padding:10px 13px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);min-height:52px}
+.rv-field:nth-child(even){border-right:none}
+.rv-field:nth-last-child(1),.rv-field:nth-last-child(2){border-bottom:none}
+.rv-field.full{grid-column:1/-1;border-right:none}
+.rv-field-label{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
+.rv-field-val{font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:500;line-height:1.4}
+.rv-field-val.empty{color:var(--border2);font-size:13px}
+/* tol display */
+.rv-tol{display:inline-flex;align-items:center;gap:5px}
+.rv-tol-nom{font-size:16px;font-weight:600}
+.rv-tol-devs{display:flex;flex-direction:column;line-height:1.2;font-size:11px}
+/* machine card */
+.rv-machine{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.rv-machine:last-child{margin-bottom:0}
+.rv-machine-name{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent2);padding-bottom:8px;margin-bottom:10px;border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:6px}
+.rv-machine-params{font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:500;margin-bottom:6px}
+.rv-machine-helical{font-family:var(--mono);font-size:13px;color:var(--ink2);line-height:1.9;background:var(--surface);border-radius:var(--r);padding:8px 12px;margin-top:6px;border:1px solid var(--border)}
+/* photo strip */
+.rv-photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.rv-photo{width:90px;height:90px;border-radius:var(--r);overflow:hidden;cursor:pointer;border:1.5px solid var(--border);flex-shrink:0}
+.rv-photo img{width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.rv-photo:hover img{transform:scale(1.06)}
+/* notes */
+.rv-notes{font-size:14px;line-height:1.9;color:var(--ink2);white-space:pre-wrap}
+.storage-bar{background:var(--bg2);border-radius:3px;height:8px;overflow:hidden;margin-top:6px}
+.storage-fill{height:100%;background:var(--green);border-radius:3px;transition:width .4s,background .4s}
+.storage-fill.warn{background:#b87c2a}
+.storage-fill.danger{background:var(--red)}
+.customer-list{display:flex;flex-direction:column;gap:6px}
+.customer-row{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:12px 16px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px}
+.customer-row:hover{border-color:var(--accent);background:var(--surface2)}
+.customer-row.selected{border-color:var(--blue);background:rgba(42,92,138,.05)}
+.cust-check{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;display:none}
+.batch-mode .cust-check{display:block}
+.cust-name{font-size:15px;font-weight:600;flex:1}
+.cust-count{font-family:var(--mono);font-size:11px;color:var(--ink3);background:var(--accent-bg);color:var(--accent);padding:2px 8px;border-radius:2px;flex-shrink:0}
+
+/* ── ② Spec list ── */
+.view-toggle{display:flex;border:1.5px solid var(--border);border-radius:var(--r);overflow:hidden}
+.view-toggle button{background:transparent;border:none;padding:6px 11px;cursor:pointer;font-size:14px;color:var(--ink3);transition:all .15s}
+.view-toggle button.active{background:var(--accent);color:#fff}
+
+.spec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px}
+.spec-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:all .2s;position:relative}
+.spec-card:hover{border-color:var(--accent);box-shadow:var(--sh)}
+.spec-card.selected{border-color:var(--blue);box-shadow:0 0 0 2px rgba(42,92,138,.25)}
+.spec-thumb{width:100%;height:115px;background:var(--bg2);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.spec-thumb img{width:100%;height:100%;object-fit:cover}
+.spec-thumb-ph{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink3);font-size:11px;font-family:var(--mono);opacity:.5}
+.spec-type-badge{position:absolute;top:6px;left:6px;background:rgba(26,23,20,.72);color:#fff;font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:2px}
+.spec-sel-check{position:absolute;top:6px;right:6px;width:20px;height:20px;accent-color:var(--blue);display:none;cursor:pointer}
+.batch-mode .spec-sel-check{display:block}
+.spec-card-body{padding:11px}
+.spec-card-id{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--accent);margin-bottom:4px}
+.spec-card-meta{font-size:11px;color:var(--ink2);line-height:1.7}
+
+.spec-list{display:flex;flex-direction:column;gap:2px}
+.spec-list-item{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);display:flex;align-items:center;gap:11px;padding:11px 13px;cursor:pointer;transition:all .15s}
+.spec-list-item:hover{border-color:var(--accent);background:var(--surface2)}
+.spec-list-item.selected{border-color:var(--blue);background:rgba(42,92,138,.05)}
+.sli-check{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;display:none}
+.batch-mode .sli-check{display:block}
+.sli-thumb{width:42px;height:42px;border-radius:var(--r);overflow:hidden;flex-shrink:0;background:var(--bg2);display:flex;align-items:center;justify-content:center}
+.sli-thumb img{width:100%;height:100%;object-fit:cover}
+.sli-info{flex:1;min-width:0}
+.sli-id{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sli-meta{font-size:11px;color:var(--ink3);font-family:var(--mono);margin-top:2px}
+
+/* Batch toolbar */
+.batch-bar{display:none;background:var(--blue);color:#fff;padding:10px 16px;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:52px;z-index:100}
+.batch-bar.show{display:flex}
+.batch-bar-info{font-family:var(--mono);font-size:12px;flex:1}
+.batch-bar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.batch-bar .btn{font-size:11px;padding:5px 10px;color:#fff;border-color:rgba(255,255,255,.4)}
+.batch-bar .btn:hover{background:rgba(255,255,255,.2)}
+.batch-bar .btn-danger-inv{border-color:#ffaaaa;color:#ffaaaa}
+.batch-bar .btn-danger-inv:hover{background:#ffaaaa;color:var(--red)}
+
+/* Group */
+.group-block{margin-bottom:10px}
+.group-hdr{display:flex;align-items:center;gap:8px;padding:9px 13px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r);cursor:pointer;transition:all .15s;user-select:none}
+.group-hdr:hover{border-color:var(--border2)}
+.group-arrow{font-size:10px;color:var(--ink3);transition:transform .2s;flex-shrink:0}
+.group-arrow.open{transform:rotate(90deg)}
+.group-name{font-weight:600;font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-cnt{font-family:var(--mono);font-size:11px;color:var(--ink3);flex-shrink:0}
+.group-body{padding:8px 0 0 14px;display:none}
+.group-body.open{display:block}
+.ungrouped-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ink3);margin:14px 0 7px}
+
+/* ── ③ Form ── */
+.form-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);margin-bottom:13px;overflow:hidden}
+.form-card-hdr{background:var(--bg2);border-bottom:1.5px solid var(--border);padding:10px 15px;font-family:var(--mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.sec-num{background:var(--accent);color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.form-body{padding:15px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3)}
+label .req{color:var(--accent);margin-left:2px}
+input[type=text],input[type=number],input[type=date],select,textarea{font-family:var(--mono);font-size:13px;background:var(--bg);border:1.5px solid var(--border);color:var(--ink);padding:8px 10px;border-radius:var(--r);outline:none;transition:border-color .15s;width:100%;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+select option{background:var(--surface)}
+/* 補回 appearance:none 後消失的下拉箭頭 */
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a8078'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+textarea{resize:vertical;min-height:78px}
+
+/* Modulus unit */
+.mod-wrap{display:flex;gap:0}
+.mod-wrap input{border-radius:var(--r) 0 0 var(--r);flex:1;min-width:0}
+.mod-units{display:flex}
+.mod-units button{background:var(--bg2);border:1.5px solid var(--border);border-left:none;color:var(--ink2);font-family:var(--mono);font-size:11px;padding:0 8px;cursor:pointer;transition:all .15s}
+.mod-units button:last-child{border-radius:0 var(--r) var(--r) 0}
+.mod-units button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Tolerance */
+.tol-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tol-preview{background:rgba(42,92,138,.07);border:1.5px solid var(--blue);border-radius:var(--r);padding:7px 12px;font-family:var(--mono);font-size:13px;color:var(--blue);display:none;align-items:center;gap:6px;margin-top:6px}
+.tol-preview.show{display:flex}
+.tol-nom{font-size:14px;font-weight:500}
+.tol-devs{display:inline-flex;flex-direction:column;line-height:1.2;font-size:11px}
+.tol-upper{color:var(--green)}
+.tol-lower{color:var(--red)}
+.sym-row{display:flex;align-items:center;gap:7px;margin-top:5px}
+.sym-row input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.sym-row label{font-size:11px;color:var(--ink3);letter-spacing:.3px;text-transform:none;cursor:pointer}
+
+/* Machine records */
+.machine-records{display:flex;flex-direction:column;gap:10px}
+.machine-record{background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--r);overflow:hidden}
+.mr-hdr{display:flex;align-items:center;gap:9px;padding:10px 14px;cursor:pointer;transition:background .15s;background:var(--bg2);border-bottom:1px solid var(--border)}
+.mr-hdr:hover{background:var(--surface2)}
+.mr-arrow{font-size:10px;color:var(--ink3);transition:transform .2s;flex-shrink:0}
+.mr-arrow.open{transform:rotate(90deg)}
+.mr-name{font-weight:600;font-size:13px;font-family:var(--mono);flex:1;color:var(--ink2)}
+.mr-del{background:none;border:1px solid var(--border);color:var(--ink3);padding:3px 9px;border-radius:var(--r);font-size:11px;cursor:pointer;font-family:var(--mono);transition:all .15s}
+.mr-del:hover{border-color:var(--red);color:var(--red)}
+.mr-body{display:none;padding:13px}
+.mr-body.open{display:block}
+.add-machine-btn{display:flex;align-items:center;gap:6px;padding:10px 14px;border:2px dashed var(--border2);border-radius:var(--r);cursor:pointer;color:var(--ink3);font-size:13px;font-family:var(--mono);transition:all .2s;background:transparent;width:100%}
+.add-machine-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Editable title */
+.spec-title-wrap{display:flex;align-items:center;gap:8px}
+.spec-title-input{font-size:22px;font-weight:700;color:var(--ink);background:transparent;border:none;border-bottom:2px solid transparent;outline:none;padding:2px 4px;border-radius:0;width:auto;min-width:80px;max-width:100%;font-family:var(--sans);transition:border-color .2s}
+.spec-title-input:focus{border-bottom-color:var(--accent);background:var(--surface)}
+.edit-hint{font-size:11px;color:var(--ink3);font-family:var(--mono);cursor:pointer;transition:color .15s;flex-shrink:0}
+.edit-hint:hover{color:var(--accent)}
+
+/* Photo */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin-top:9px}
+.photo-item{position:relative;aspect-ratio:1;border-radius:var(--r);overflow:hidden;cursor:pointer;border:1.5px solid var(--border);background:var(--bg2)}
+.photo-item img{width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.photo-item:hover img{transform:scale(1.05)}
+.photo-del{position:absolute;top:3px;right:3px;background:rgba(138,42,42,.85);color:#fff;border:none;width:21px;height:21px;border-radius:3px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:.75;transition:opacity .15s}
+.photo-item:hover .photo-del{opacity:1}
+.photo-cover-badge{position:absolute;bottom:3px;left:3px;background:rgba(42,92,138,.88);color:#fff;font-size:9px;font-family:var(--mono);padding:2px 5px;border-radius:2px;pointer-events:none}
+.photo-cover-btn{position:absolute;bottom:3px;left:3px;background:rgba(26,23,20,.55);color:#e8c96a;border:none;font-size:13px;padding:1px 5px;border-radius:2px;cursor:pointer;opacity:.7;transition:all .15s}
+.photo-cover-btn:hover{opacity:1;background:rgba(42,92,138,.88)}
+.photo-add{aspect-ratio:1;border:2px dashed var(--border2);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;color:var(--ink3);font-size:11px;font-family:var(--mono);transition:all .2s;background:var(--surface2)}
+.photo-add:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Lightbox */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:2000;align-items:center;justify-content:center;padding:20px}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:90vh;object-fit:contain;border-radius:var(--r)}
+.lb-close{position:absolute;top:14px;right:18px;background:rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:20px;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .15s;z-index:10}
+.lb-close:hover{background:rgba(255,255,255,.2)}
+.lb-nav{position:absolute;top:auto;bottom:52px;transform:none;background:rgba(0,0,0,.52);border:1.5px solid rgba(255,255,255,.3);color:#fff;font-size:15px;font-weight:700;cursor:pointer;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .18s;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.lb-nav:hover{background:rgba(255,255,255,.22);transform:scale(1.1)}
+.lb-prev{left:calc(50% - 46px)}
+.lb-next{right:calc(50% - 46px)}
+.lb-counter{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-family:var(--mono);font-size:12px;padding:4px 12px;border-radius:12px;pointer-events:none}
+
+/* A4 Preview */
+.pv-overlay{display:none;position:fixed;inset:0;background:#525659;z-index:900;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pv-overlay.open{display:flex}
+.pv-scroll{display:flex;flex-direction:column;align-items:center;padding:0 0 80px}
+.pv-float-bar{position:fixed;bottom:0;left:0;right:0;z-index:910;background:#2a2d30;border-top:1px solid #444;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pv-status{font-family:var(--mono);font-size:12px;padding:4px 12px;border-radius:3px;background:#1a3a2a;color:#66dd88;border:1px solid #44aa66}
+.pv-status.over{background:#4a1a1a;color:#ff8866;border-color:#cc4422}
+.pv-btns{display:flex;gap:6px}
+/* Mobile: full width, readable font. PC: 595px A4 frame */
+.a4-page{width:100%;max-width:100%;background:#fff;position:relative;font-family:'Noto Sans TC',Arial,sans-serif;color:#111;padding:16px;box-sizing:border-box}
+@media(min-width:640px){.a4-page{width:595px;max-width:595px;box-shadow:0 4px 24px rgba(0,0,0,.4);margin:16px auto 20px;padding:23px}}
+.a4-overflow-line{position:absolute;left:0;right:0;top:842px;border-top:2px dashed #e53;z-index:20;pointer-events:none}
+.a4-overflow-line::before{content:'▼ 超出 A4';position:absolute;top:-1px;right:8px;background:#e53;color:#fff;font-size:9px;font-family:var(--mono);padding:1px 6px}
+.a4-overflow-tint{position:absolute;left:0;right:0;top:842px;bottom:0;background:rgba(238,85,51,.06);pointer-events:none;z-index:10}
+.pg-badge{position:absolute;bottom:5px;right:8px;font-family:var(--mono);font-size:8px;color:#aaa}
+/* preview table */
+.pvt{width:100%;border-collapse:collapse;margin-bottom:3px}
+.pvt td{border:.5pt solid #888;padding:3pt 5pt;vertical-align:middle;line-height:1.5;word-break:break-word}
+.pvtl{background:#dedad4;font-weight:bold;width:72px;white-space:nowrap;font-size:.9em}
+.pvts{background:#3a3530;color:#fff;font-weight:bold;text-align:center;padding:4pt 4pt;letter-spacing:.5pt}
+.pvt .tol-cell{white-space:nowrap}
+.pv-photos{display:flex;flex-wrap:wrap;gap:4pt;margin-top:3pt}
+.pv-photos img{width:80pt;height:60pt;object-fit:cover;border:.5pt solid #999}
+/* machine inline display in preview */
+.pv-mr-card{border:.5pt solid #bbb;padding:3pt 5pt;margin-bottom:2pt;background:#f8f6f3}
+.pv-mr-name{font-weight:bold;border-bottom:.5pt solid #ccc;margin-bottom:2pt;padding-bottom:1pt}
+.pv-mr-row{line-height:1.8;color:#222}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(26,23,20,.55);z-index:500;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);width:100%;max-width:440px;animation:mIn .18s ease;box-shadow:var(--sh2);max-height:85vh;display:flex;flex-direction:column}
+.modal.wide{max-width:600px}
+@keyframes mIn{from{transform:translateY(-14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.modal-hdr{padding:14px 18px;border-bottom:1.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.modal-title{font-size:16px;font-weight:700}
+.modal-x{background:none;border:none;color:var(--ink3);font-size:20px;cursor:pointer;line-height:1}
+.modal-x:hover{color:var(--red)}
+.modal-body{padding:17px;overflow-y:auto;flex:1}
+.modal-body .fg{margin-bottom:12px}
+.modal-ftr{padding:12px 18px;border-top:1.5px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0}
+
+/* Manage list in modal */
+.manage-list{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.manage-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r)}
+.manage-item-check{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.manage-item-name{flex:1;font-size:13px}
+.manage-item-meta{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.manage-item-actions{display:flex;gap:5px}
+
+/* Sync */
+.sync-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:19px;margin-bottom:13px}
+.sync-card h3{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink2);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.log-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;font-family:var(--mono);font-size:11px;color:var(--ink2);max-height:110px;overflow-y:auto;line-height:1.9;margin-top:9px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--border2);flex-shrink:0}
+.status-dot.ok{background:var(--green);box-shadow:0 0 5px var(--green)}
+
+/* Toast */
+#toast-wrap{position:fixed;bottom:18px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:7px}
+.toast{background:var(--ink);color:var(--bg);padding:10px 15px;border-radius:var(--r);font-family:var(--mono);font-size:12px;box-shadow:var(--sh2);display:flex;align-items:center;gap:7px;animation:tIn .2s ease;min-width:200px}
+@keyframes tIn{from{transform:translateX(18px);opacity:0}to{transform:none;opacity:1}}
+.toast.success{border-left:3px solid var(--green)}
+.toast.error{border-left:3px solid var(--red)}
+.toast.info{border-left:3px solid var(--blue)}
+
+/* Print */
+@media print{
+  body *{visibility:hidden}
+  #print-area,#print-area *{visibility:visible}
+  #print-area{position:fixed;inset:0;padding:0.8cm;font-family:var(--sans);color:#000;background:#fff}
+  .pt{width:100%;border-collapse:collapse;border:1.5pt solid #000;margin-bottom:3pt}
+  .pt td,.pt th{border:1pt solid #000;padding:3pt 5pt;vertical-align:middle}
+  .pl{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:bold;white-space:nowrap;width:80pt}
+  .ps{background:#d0d0d0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:bold;text-align:center;letter-spacing:1.5pt}
+  .print-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4pt;margin-top:4pt}
+  .print-photos img{width:100%;height:70pt;object-fit:cover;border:1pt solid #000}
+}
+
+/* Misc */
+.empty{text-align:center;padding:50px 20px;color:var(--ink3)}
+.empty svg{width:42px;height:42px;opacity:.22;margin-bottom:10px}
+.empty p{font-size:13px;margin-top:5px}
+.hidden{display:none!important}
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+@media(max-width:600px){
+  .content{padding:13px}
+  .topbar-sub{display:none}
+  .spec-grid{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .photo-grid{grid-template-columns:repeat(3,1fr)}
+  .search-wrap input{flex:1;min-width:100px}
+  /* a4-page width controlled by JS scale */
+  #view-form{padding-bottom:68px}
+  #formSaveBar{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1.5px solid var(--border);padding:10px 16px;margin:0;z-index:150;box-shadow:0 -2px 10px rgba(26,23,20,.10)}
+}
+/* 手機虛擬鍵盤彈出時（viewport 高度驟降），隱藏浮動列避免遮擋輸入欄位 */
+@media(max-width:600px) and (max-height:450px){#formSaveBar{display:none}}
+@media(max-width:380px){.spec-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    <div class="topbar-title">GEAR RECORD SYS</div>
+    <div class="topbar-sub">齒輪加工紀錄</div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost btn-sm" onclick="showView('sync')" style="color:#aaa;border-color:#444">☁ 同步/設定</button>
+  </div>
+</div>
+
+<!-- Batch bar (specs) -->
+<div class="batch-bar" id="specBatchBar">
+  <div class="batch-bar-info" id="batchInfo">已選 0 筆</div>
+  <div class="batch-bar-actions">
+    <button class="btn" onclick="batchSelectAll()">全選</button>
+    <button class="btn" onclick="batchClearAll()">取消</button>
+    <button class="btn btn-blue" onclick="batchExportWord()">⬇ Word</button>
+    <button class="btn" onclick="batchMoveToGroup()" style="border-color:#e8a020;color:#e8a020">↗ 移至群組</button>
+    <button class="btn btn-danger-inv" onclick="batchDelete()">刪除</button>
+    <button class="btn" onclick="exitBatchMode()">✕ 結束</button>
+  </div>
+</div>
+
+<div class="breadcrumb" id="breadcrumb">
+  <span class="bc-item active" onclick="goCustomers()">客戶列表</span>
+</div>
+
+<!-- ① 客戶管理區 -->
+<div class="content" id="view-customers">
+  <div class="sec-hdr">
+    <div><div class="sec-label">① 客戶管理區</div><div class="sec-title">客戶列表</div></div>
+    <div class="sec-actions">
+      <div class="search-wrap"><input type="text" id="customerSearch" placeholder="搜尋客戶..." oninput="renderCustomers();toggleClearBtn('customerSearch','custClear')" onfocus="this.select()"><button class="search-clear" id="custClear" onclick="clearSearch('customerSearch','custClear',renderCustomers)">✕</button><span class="search-icon">🔍</span></div>
+      <button class="btn btn-ghost btn-sm" onclick="openManageCustomers()">✎ 管理</button>
+      <button class="btn btn-solid" onclick="openCustomerModal()">＋ 新增</button>
+    </div>
+  </div>
+  <div class="customer-list" id="customerList"></div>
+  <div class="empty hidden" id="customerEmpty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    <div>尚無客戶資料</div><p>點擊「＋ 新增」建立</p>
+  </div>
+</div>
+
+<!-- ② 產品列表區 -->
+<div class="content hidden" id="view-specs">
+  <div class="sec-hdr">
+    <div><div class="sec-label">② 產品列表區</div><div class="sec-title" id="specListTitle">規格列表</div></div>
+    <div class="sec-actions">
+      <div class="search-wrap"><input type="text" id="specSearch" placeholder="搜尋產品..." oninput="renderSpecs();toggleClearBtn('specSearch','specClear')" onfocus="this.select()"><button class="search-clear" id="specClear" onclick="clearSearch('specSearch','specClear',renderSpecs)">✕</button><span class="search-icon">🔍</span></div>
+      <div class="view-toggle">
+        <button id="viewGrid" class="active" onclick="setSpecView('grid')" title="卡片">⊞</button>
+        <button id="viewList" onclick="setSpecView('list')" title="清單">≡</button>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="openManageGroups()">✎ 群組</button>
+      <button class="btn btn-ghost btn-sm" onclick="enterBatchMode()">⊙ 批次</button>
+      <button class="btn btn-solid btn-sm" onclick="openSpecForm(null,null)">＋ 規格</button>
+    </div>
+  </div>
+  <div id="specContainer"></div>
+  <div class="empty hidden" id="specEmpty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+    <div>尚無規格紀錄</div><p>點擊「＋ 規格」建立第一筆</p>
+  </div>
+</div>
+
+<!-- ③ 產品閱讀區（點卡片進入） -->
+<div class="content hidden" id="view-read">
+  <div class="sec-hdr">
+    <div>
+      <div class="sec-label">③ 產品資料</div>
+      <div class="sec-title" id="readTitle">產品詳情</div>
+      <div style="font-size:12px;color:var(--ink3);font-family:var(--mono);margin-top:2px" id="readSubtitle"></div>
+    </div>
+    <div class="sec-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openPreviewFromRead()">👁 預覽</button>
+      <button class="btn btn-ghost btn-sm" onclick="printFromRead()">⎙ 列印</button>
+      <button class="btn btn-blue btn-sm" onclick="exportDocxFromRead()">⬇ Word</button>
+      <button class="btn btn-solid btn-sm" onclick="openEditFromRead()">✎ 編輯</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteSpecFromRead()">🗑 刪除</button>
+    </div>
+  </div>
+  <div id="readContent"></div>
+</div>
+
+<!-- ④ 規格表單區（編輯） -->
+<div class="content hidden" id="view-form">
+  <div class="sec-hdr">
+    <div>
+      <div class="sec-label">④ 規格表單（編輯）</div>
+      <div class="spec-title-wrap">
+        <input class="spec-title-input" id="specTitleInput" type="text" value="新規格" oninput="updateBC('form')" onblur="onTitleBlur()" onfocus="this.select()">
+        <span class="edit-hint" onclick="document.getElementById('specTitleInput').focus()">✎</span>
+      </div>
+    </div>
+    <div class="sec-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openPreview()">👁 預覽</button>
+      <button class="btn btn-ghost btn-sm" onclick="printSpec()">⎙ 列印</button>
+      <button class="btn btn-blue btn-sm" onclick="exportSingleDocx()">⬇ Word</button>
+      <button class="btn btn-solid btn-sm" onclick="saveSpec()">💾 儲存</button>
+    </div>
+  </div>
+
+  <!-- A 基本規格 -->
+  <div class="form-card">
+    <div class="form-card-hdr"><span class="sec-num">A</span>基本規格</div>
+    <div class="form-body">
+      <div class="form-grid">
+        <div class="fg"><label>齒輪類型<span class="req">*</span></label>
+          <select id="fGearType" onchange="onGearTypeChange()">
+            <option value="spur">正齒輪 Spur</option>
+            <option value="helical">螺旋齒輪 Helical</option>
+            <option value="worm">蝸輪 Worm</option>
+            <option value="sprocket">鏈條齒輪 Sprocket</option>
+            <option value="timing">皮帶齒輪 Timing</option>
+            <option value="spline">栓槽齒輪 Spline</option>
+          </select>
+        </div>
+        <div class="fg"><label>日期</label><input type="date" id="fDate"></div>
+        <div class="fg hidden" id="helicalAngleGrp"><label>螺旋角 (°) <span style="font-size:10px;color:var(--ink3);font-weight:normal;text-transform:none;letter-spacing:0">(小數，如 45°30' 填 45.5)</span></label><input type="number" inputmode="decimal" id="fHelicalAngle" placeholder="45" step="0.01" onfocus="this.select()"></div>
+        <div class="fg hidden" id="helicalDirGrp"><label>螺旋方向</label>
+          <select id="fHelicalDir"><option value="">請選擇</option><option value="right">右旋 (R)</option><option value="left">左旋 (L)</option></select>
+        </div>
+        <div class="fg"><label id="modulusLabel">模數<span class="req">*</span></label>
+          <div class="mod-wrap" id="modulusWrap">
+            <input type="number" inputmode="decimal" id="fModulus" placeholder="e.g. 4" step="0.5" min="0" onfocus="this.select()">
+            <div class="mod-units" id="modulusUnits">
+              <button id="unitM" class="active" onclick="setModUnit('M')">M</button>
+              <button id="unitDP" onclick="setModUnit('DP')">DP</button>
+            </div>
+          </div>
+          <input type="text" id="fCutterSpecFree" placeholder="自行輸入規格" style="display:none" onfocus="this.select()">
+        </div>
+        <div class="fg"><label>壓力角 (°)</label><input type="number" inputmode="decimal" id="fPressureAngle" placeholder="20" step="0.5" onfocus="this.select()"></div>
+        <div class="fg"><label>齒數<span class="req">*</span></label><input type="number" inputmode="decimal" id="fTeeth" placeholder="35" min="1" step="1" onfocus="this.select()"></div>
+        <div class="fg"><label>內孔 (mm)</label><input type="number" inputmode="decimal" id="fBore" placeholder="37.85" step="0.001" onfocus="this.select()"></div>
+        <div class="fg"><label>齒深 h (mm)</label><input type="number" inputmode="decimal" id="fDepth" placeholder="9.2" step="0.01" onfocus="this.select()"></div>
+        <div class="fg"><label>外徑 (mm)</label><input type="number" inputmode="decimal" id="fOD" placeholder="148" step="0.01" onfocus="this.select()"></div>
+        <div class="fg"><label>總長度 (mm)</label><input type="number" inputmode="decimal" id="fTotalLen" placeholder="60" step="0.01" onfocus="this.select()"></div>
+        <div class="fg"><label>加工長度 (mm)</label><input type="number" inputmode="decimal" id="fMachLen" placeholder="40" step="0.01" onfocus="this.select()"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B 量測規格 -->
+  <div class="form-card">
+    <div class="form-card-hdr"><span class="sec-num">B</span>量測規格</div>
+    <div class="form-body">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">跨齒厚</div>
+      <div class="tol-grid">
+        <div class="fg"><label>標稱值</label><input type="number" inputmode="decimal" id="fSpanNom" placeholder="30.12" step="0.001" oninput="updateTol('span')" onfocus="this.select()"></div>
+        <div class="fg"><label>上偏差</label><input type="number" inputmode="decimal" id="fSpanUpper" placeholder="+0.000" step="0.001" oninput="updateTol('span')" onfocus="this.select()"></div>
+        <div class="fg"><label>下偏差</label><input type="number" inputmode="decimal" id="fSpanLower" placeholder="-0.000" step="0.001" oninput="updateTol('span')" onfocus="this.select()"></div>
+      </div>
+      <div class="sym-row"><input type="checkbox" id="spanSym" onchange="onSymChange('span')"><label for="spanSym">對稱公差</label></div>
+      <div class="tol-preview" id="spanTolPrev"><span class="tol-nom" id="spanNomEl"></span><span class="tol-devs"><span class="tol-upper" id="spanUpEl"></span><span class="tol-lower" id="spanLoEl"></span></span></div>
+      <div class="divider"></div>
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">卡尺厚</div>
+      <div class="tol-grid">
+        <div class="fg"><label>標稱值</label><input type="number" inputmode="decimal" id="fCaliperThick" placeholder="選填" step="0.001" oninput="updateTol('caliper')" onfocus="this.select()"></div>
+        <div class="fg"><label>上偏差</label><input type="number" inputmode="decimal" id="fCaliperUpper" placeholder="+0.000" step="0.001" oninput="updateTol('caliper')" onfocus="this.select()"></div>
+        <div class="fg"><label>下偏差</label><input type="number" inputmode="decimal" id="fCaliperLower" placeholder="-0.000" step="0.001" oninput="updateTol('caliper')" onfocus="this.select()"></div>
+      </div>
+      <div class="sym-row"><input type="checkbox" id="caliperSym" onchange="onSymChange('caliper')"><label for="caliperSym">對稱公差</label></div>
+      <div class="tol-preview" id="caliperTolPrev"><span class="tol-nom" id="caliperNomEl"></span><span class="tol-devs"><span class="tol-upper" id="caliperUpEl"></span><span class="tol-lower" id="caliperLoEl"></span></span></div>
+      <div class="divider"></div>
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">圓棒測量</div>
+      <div class="tol-grid">
+        <div class="fg"><label>圓棒直徑</label><input type="number" inputmode="decimal" id="fPinDia" placeholder="選填" step="0.001" onfocus="this.select()"></div>
+        <div class="fg"><label>測量值</label><input type="number" inputmode="decimal" id="fPinMeas" placeholder="選填" step="0.001" oninput="updateTol('pin')" onfocus="this.select()"></div>
+        <div class="fg"><label>上偏差</label><input type="number" inputmode="decimal" id="fPinUpper" placeholder="+0.000" step="0.001" oninput="updateTol('pin')" onfocus="this.select()"></div>
+      </div>
+      <div class="tol-grid" style="margin-top:8px">
+        <div class="fg"><label>下偏差</label><input type="number" inputmode="decimal" id="fPinLower" placeholder="-0.000" step="0.001" oninput="updateTol('pin')" onfocus="this.select()"></div>
+        <div class="fg"></div><div class="fg"></div>
+      </div>
+      <div class="sym-row"><input type="checkbox" id="pinSym" onchange="onSymChange('pin')"><label for="pinSym">對稱公差</label></div>
+      <div class="tol-preview" id="pinTolPrev"><span class="tol-nom" id="pinNomEl"></span><span class="tol-devs"><span class="tol-upper" id="pinUpEl"></span><span class="tol-lower" id="pinLoEl"></span></span></div>
+    </div>
+  </div>
+
+  <!-- C 加工紀錄（多組機台） -->
+  <div class="form-card">
+    <div class="form-card-hdr"><span class="sec-num">C</span>加工紀錄（各機台）</div>
+    <div class="form-body">
+      <div class="machine-records" id="machineRecords"></div>
+      <button class="add-machine-btn" onclick="addMachineRecord()">＋ 新增機台加工紀錄</button>
+    </div>
+  </div>
+
+  <!-- D 套具備註 -->
+  <div class="form-card">
+    <div class="form-card-hdr"><span class="sec-num">D</span>套具與備註</div>
+    <div class="form-body">
+      <div class="fg"><label>備註說明</label><textarea id="fNotes" placeholder="套具設置、配件規格、注意事項..."></textarea></div>
+    </div>
+  </div>
+
+  <!-- E 照片 -->
+  <div class="form-card">
+    <div class="form-card-hdr"><span class="sec-num">E</span>樣品照片</div>
+    <div class="form-body">
+      <div class="photo-grid" id="photoGrid">
+        <label class="photo-add" for="photoInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>新增照片
+        </label>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhoto(event)">
+      <div style="font-size:11px;color:var(--ink3);margin-top:8px;font-family:var(--mono)">縮圖 300px · 原圖 1920px · 點擊放大</div>
+    </div>
+  </div>
+  <!-- Bottom save bar -->
+  <div id="formSaveBar" style="padding:16px 0 8px;display:flex;gap:10px;justify-content:flex-end">
+    <button class="btn btn-ghost btn-sm" onclick="openPreview()">👁 預覽</button>
+    <button class="btn btn-solid btn-sm" onclick="saveSpec()" style="min-width:88px;font-size:14px;padding:10px 22px">💾 儲存</button>
+  </div>
+</div>
+
+<!-- ④ 雲端同步 -->
+<div class="content hidden" id="view-sync">
+  <div class="sec-hdr"><div><div class="sec-label">④ 雲端同步區</div><div class="sec-title">Google Drive 備份</div></div></div>
+  <div class="sync-card">
+    <h3>Google API 設定</h3>
+    <p style="font-size:12px;color:var(--ink3);margin-bottom:12px">前往 <strong>console.cloud.google.com</strong> 建立 OAuth 2.0 憑證（Web Application），開啟 Drive API。</p>
+    <div class="fg" style="margin-bottom:10px"><label>Client ID</label><input type="text" id="gapiClientId" placeholder="xxxx.apps.googleusercontent.com" oninput="saveApiKeys()" onfocus="this.select()"></div>
+    <div class="fg" style="margin-bottom:13px"><label>API Key</label><input type="text" id="gapiApiKey" placeholder="AIzaSy..." oninput="saveApiKeys()" onfocus="this.select()"></div>
+    <button class="btn btn-blue" onclick="initGoogleAuth()">🔑 連接 Google 帳號</button>
+  </div>
+  <div class="sync-card hidden" id="driveActions">
+    <h3>同步操作</h3>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-family:var(--mono);font-size:12px;color:var(--ink3)"><div class="status-dot ok"></div><span>Google Drive 已連線</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-blue" onclick="syncToDrive()">↑ 上傳</button><button class="btn btn-ghost" onclick="syncFromDrive()">↓ 下載</button></div>
+    <div class="log-box" id="syncLog"></div>
+  </div>
+  <div class="sync-card">
+    <h3>本地備份</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="exportJSON()">↓ 匯出 JSON</button>
+      <button class="btn btn-ghost" onclick="importJSON()">↑ 匯入 JSON</button>
+      <button class="btn btn-danger" onclick="clearAll()">⚠ 清除</button>
+    </div>
+    <input type="file" id="importInput" accept=".json" style="display:none" onchange="handleImport(event)">
+  </div>
+  <div class="sync-card">
+    <h3>儲存空間使用量</h3>
+    <div id="storageInfo" style="font-family:var(--mono);font-size:12px;color:var(--ink2);line-height:2">計算中...</div>
+    <div class="storage-bar"><div class="storage-fill" id="storageFill" style="width:0%"></div></div>
+    <div id="storageWarnMsg" style="display:none;margin-top:8px;padding:8px 10px;border-radius:var(--r);font-size:12px;font-family:var(--mono);line-height:1.6"></div>
+    <div style="font-size:11px;color:var(--ink3);margin-top:6px;font-family:var(--mono)">IndexedDB 可用上限依裝置而定（通常 500MB～2GB）</div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="calcStorage()">↺ 重新計算</button>
+  </div>
+</div>
+
+<!-- A4 Preview overlay -->
+<div class="pv-overlay" id="pvOverlay">
+  <button class="lb-close" onclick="closePv()" style="z-index:920">✕</button>
+  <div class="pv-scroll" id="pvScroll"></div>
+  <div class="pv-float-bar">
+    <div class="pv-status" id="pvStatus">✓ 符合一頁 A4</div>
+    <div class="pv-btns">
+      <button class="btn btn-sm" onclick="printSpec()" style="background:#3a3f44;color:#f0ede8;border-color:#6a7178;font-size:11px">⎙ 列印</button>
+      <button class="btn btn-sm" onclick="closePv()" style="background:#3a3f44;color:#f0ede8;border-color:#6a7178;font-size:11px">✕ 關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Customer modal -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title" id="cmTitle">新增客戶</div><button class="modal-x" onclick="closeModal('customerModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="cmId">
+      <div class="fg"><label>客戶名稱<span class="req">*</span></label><input type="text" id="cmName" placeholder="e.g. 安順" onfocus="this.select()"></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('customerModal')">取消</button><button class="btn btn-solid" onclick="saveCustomer()">儲存</button></div>
+  </div>
+</div>
+
+<!-- Manage customers modal -->
+<div class="modal-overlay" id="manageCustomersModal">
+  <div class="modal wide">
+    <div class="modal-hdr"><div class="modal-title">管理客戶</div><button class="modal-x" onclick="closeModal('manageCustomersModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:12px;color:var(--ink3)" id="mcSelCount">已選 0</div>
+        <div style="display:flex;gap:7px">
+          <button class="btn btn-ghost btn-sm" onclick="mcSelectAll()">全選</button>
+          <button class="btn btn-ghost btn-sm" onclick="mcClearAll()">取消</button>
+          <button class="btn btn-danger btn-sm" onclick="mcDeleteSelected()">刪除選取</button>
+        </div>
+      </div>
+      <div class="manage-list" id="manageCustomerList"></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('manageCustomersModal')">關閉</button></div>
+  </div>
+</div>
+
+<!-- Manage groups modal -->
+<div class="modal-overlay" id="manageGroupsModal">
+  <div class="modal wide">
+    <div class="modal-hdr"><div class="modal-title">管理群組</div><button class="modal-x" onclick="closeModal('manageGroupsModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:12px;color:var(--ink3)" id="mgSelCount">已選 0</div>
+        <div style="display:flex;gap:7px">
+          <button class="btn btn-ghost btn-sm" onclick="mgSelectAll()">全選</button>
+          <button class="btn btn-ghost btn-sm" onclick="mgClearAll()">取消</button>
+          <button class="btn btn-danger btn-sm" onclick="mgDeleteSelected()">刪除選取</button>
+          <button class="btn btn-solid btn-sm" onclick="openGroupEditModal()">＋ 新增群組</button>
+        </div>
+      </div>
+      <div class="manage-list" id="manageGroupList"></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('manageGroupsModal')">關閉</button></div>
+  </div>
+</div>
+
+<!-- Group edit modal -->
+<div class="modal-overlay" id="groupEditModal">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title" id="geTitle">新增群組</div><button class="modal-x" onclick="closeModal('groupEditModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="geId">
+      <div class="fg"><label>群組名稱（圖號）<span class="req">*</span></label><input type="text" id="geName" placeholder="e.g. 圖號-A001" onfocus="this.select()"></div>
+      <div class="fg"><label>說明</label><input type="text" id="geDesc" placeholder="選填" onfocus="this.select()"></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('groupEditModal')">取消</button><button class="btn btn-solid" onclick="saveGroup()">儲存</button></div>
+  </div>
+</div>
+
+<!-- Machine record edit modal -->
+<div class="modal-overlay" id="mrModal">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title" id="mrTitle">新增機台紀錄</div><button class="modal-x" onclick="closeModal('mrModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="mrIdx">
+      <div class="fg"><label>機台名稱<span class="req">*</span></label><input type="text" id="mrMachine" placeholder="e.g. 日本機、義大利機" onfocus="this.select()"></div>
+      <div class="form-grid" style="margin-top:12px">
+        <div class="fg"><label>進幾</label><input type="number" inputmode="decimal" id="mrFeed" placeholder="e.g. 36" step="1" onfocus="this.select()"></div>
+        <div class="fg"><label>迴轉</label><input type="number" inputmode="decimal" id="mrRPM" placeholder="e.g. 123" step="1" onfocus="this.select()"></div>
+      </div>
+      <div id="mrHelicalSection" style="margin-top:12px;display:none">
+        <div class="divider"></div>
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">螺旋掛輪</div>
+        <div class="form-grid">
+          <div class="fg"><label>數比</label><input type="text" id="mrRatio" placeholder="" onfocus="this.select()"></div>
+          <div class="fg"><label>倒數</label><input type="text" id="mrRatioInv" placeholder="" onfocus="this.select()"></div>
+          <div class="fg full"><label>使用數比</label><input type="text" id="mrRatioUsed" placeholder="" onfocus="this.select()"></div>
+          <div class="fg full"><label>配齒順序</label><input type="text" id="mrGearSeq" placeholder="e.g. 30.52.51.73" onfocus="this.select()"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('mrModal')">取消</button><button class="btn btn-solid" onclick="saveMachineRecord()">儲存</button></div>
+  </div>
+</div>
+
+<!-- Move to group modal -->
+<div class="modal-overlay" id="moveGroupModal">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title">移至群組</div><button class="modal-x" onclick="closeModal('moveGroupModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--ink2);margin-bottom:14px">選擇目標群組，已勾選的 <span id="moveGroupCount">0</span> 筆規格將移動過去</div>
+      <div class="manage-list" id="moveGroupList"></div>
+      <div style="margin-top:10px">
+        <button class="btn btn-ghost btn-sm" onclick="doMoveToGroup(null)">取消群組（移至直屬）</button>
+      </div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('moveGroupModal')">取消</button></div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" onclick="closeLightbox()">✕</button>
+  <button class="lb-nav lb-prev" onclick="lbNav(-1)">&#10094;</button>
+  <img id="lbImg" src="" alt="">
+  <button class="lb-nav lb-next" onclick="lbNav(1)">&#10095;</button>
+  <div class="lb-counter" id="lbCounter"></div>
+</div>
+<div id="print-area" style="display:none"></div>
+<div id="loadingOverlay" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(26,23,20,.15);backdrop-filter:blur(1px)"></div>
+<div id="toast-wrap"></div>
+
+<script>
+// ═══ DB ═══
+const DB_NAME='GearRecordDBv4',DB_VER=1;
+let db=null;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(DB_NAME,DB_VER);
+    req.onupgradeneeded=e=>{
+      const d=e.target.result;
+      ['customers','specs','groups','photos'].forEach(s=>{if(!d.objectStoreNames.contains(s)){const os=d.createObjectStore(s,{keyPath:'id'});if(s==='specs'||s==='groups')os.createIndex('customerId','customerId');}});
+    };
+    req.onsuccess=e=>{db=e.target.result;res();};
+    req.onerror=()=>rej(req.error);
+  });
+}
+const dbAll=(s)=>new Promise((r,j)=>{const q=db.transaction(s,'readonly').objectStore(s).getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);});
+const dbGet=(s,k)=>new Promise((r,j)=>{const q=db.transaction(s,'readonly').objectStore(s).get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>j(q.error);});
+const dbPut=(s,v)=>new Promise((r,j)=>{const q=db.transaction(s,'readwrite').objectStore(s).put(v);q.onsuccess=()=>r();q.onerror=()=>j(q.error);});
+const dbDel=(s,k)=>new Promise((r,j)=>{const q=db.transaction(s,'readwrite').objectStore(s).delete(k);q.onsuccess=()=>r();q.onerror=()=>j(q.error);});
+const dbClr=(s)=>new Promise((r,j)=>{const q=db.transaction(s,'readwrite').objectStore(s).clear();q.onsuccess=()=>r();q.onerror=()=>j(q.error);});
+
+// ═══ XSS Helper ═══
+function escHtml(s){
+  if(s===null||s===undefined)return'';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ═══ State ═══
+let customers=[],specs=[],groups=[];
+let curCustId=null,curSpecId=null;
+let specViewMode='grid';
+let currentPhotos=[];
+let machineRecords=[]; // [{id,machine,feed,rpm,ratio,ratioInv,ratioUsed,gearSeq}]
+let modulusUnit='M';
+// navStack defined in navigation section below
+let openGroups=new Set();
+let batchMode=false;
+let selectedSpecs=new Set();
+const GEAR_LABELS={spur:'正齒輪',helical:'螺旋齒輪',worm:'蝸輪',sprocket:'鏈條齒輪',timing:'皮帶齒輪',spline:'栓槽齒輪'};
+// These gear types use standard modulus M/DP; others get a free-text "刀具規格" field
+const GEAR_USES_MOD=new Set(['spur','helical','worm']);
+
+// ═══ Navigation ═══
+// Rule: every "layer" that blocks the back button must own one history entry.
+// Layers in order: page views (navStack) → overlay (pvOverlay) → modals
+// Opening a layer: pushState immediately.
+// Closing a layer: history.back() OR just remove class (popstate handles the rest).
+// popstate: inspect what's currently visible and close/pop the top layer.
+
+let navStack = ['customers']; // tracks page-level navigation only
+
+function _renderView(name){
+  ['customers','specs','read','form','sync'].forEach(v=>{
+    const el=document.getElementById('view-'+v);
+    if(el) el.classList.toggle('hidden', v!==name);
+  });
+  updateBC(name);
+  if(batchMode && name!=='specs') exitBatchMode();
+  if(name==='customers'||name==='specs') saveUISetting('lastView',name);
+  if(name==='sync'){setTimeout(calcStorage,100);initGoogleLibs();} // 切換到同步分頁時預載 Google 服務
+}
+
+let specsScrollY=0;
+function showView(name, addToStack=true){
+  if(!document.getElementById('view-specs').classList.contains('hidden')) specsScrollY=window.scrollY;
+  _renderView(name);
+  if(name==='specs') setTimeout(()=>window.scrollTo(0,specsScrollY),0);
+  else window.scrollTo(0,0);
+  if(addToStack && navStack[navStack.length-1]!==name){
+    navStack.push(name);
+    history.pushState({layer:'page', v:name}, '', '');
+  }
+}
+
+// ── Modal / Overlay management ──
+// Two close paths:
+//   A) Back key  → popstate fires → _skipOverlayClose=false → visual close → return
+//   B) Button    → closeModal/closePv → visual close
+//                → set _skipOverlayClose=true → history.back()
+//                → popstate fires → sees flag → just clears flag → return (no page nav)
+let _skipOverlayClose = false;
+
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  history.pushState({layer:'modal', id:id}, '', '');
+}
+function closeModal(id){
+  const el=document.getElementById(id);
+  if(el) el.classList.remove('open');
+  _skipOverlayClose = true;
+  history.back(); // consume the history entry that openModal pushed
+}
+function closePv(){
+  document.getElementById('pvOverlay').classList.remove('open');
+  _skipOverlayClose = true;
+  history.back();
+}
+
+function goCustomers(){
+  navStack = ['customers'];
+  history.replaceState({layer:'page',v:'customers'}, '', '');
+  _renderView('customers');
+  renderCustomers();
+}
+
+function goSpecs(){
+  navStack = ['customers','specs'];
+  history.replaceState({layer:'page',v:'specs'}, '', '');
+  _renderView('specs');
+  renderSpecs();
+}
+
+function updateBC(view){
+  const bc=document.getElementById('breadcrumb');
+  const cust=customers.find(c=>c.id===curCustId);
+  let h='<span class="bc-item'+(view==='customers'?' active':'')+'" onclick="goCustomers()">客戶列表</span>';
+  if(view==='specs'||view==='read'||view==='form'){
+    h+='<span class="bc-sep">›</span><span class="bc-item'+(view==='specs'?' active':'')+'" onclick="goSpecs()">'+(cust?.name||'')+'</span>';
+  }
+  if(view==='read'){
+    const t=document.getElementById('readTitle')?.textContent||'產品資料';
+    h+='<span class="bc-sep">›</span><span class="bc-item active">'+t+'</span>';
+  }
+  if(view==='form'){
+    const t=document.getElementById('specTitleInput')?.value||'編輯';
+    h+='<span class="bc-sep">›</span><span class="bc-item active">'+t+'</span>';
+  }
+  if(view==='sync'){
+    h+='<span class="bc-sep">›</span><span class="bc-item active">同步/設定</span>';
+  }
+  bc.innerHTML=h;
+}
+
+window.addEventListener('popstate', e=>{
+  // If button-close triggered history.back(), skip overlay handling
+  if(_skipOverlayClose){ _skipOverlayClose=false; return; }
+
+  // Layer 1: any open modal (back-key path)
+  const openModalEl=document.querySelector('.modal-overlay.open');
+  if(openModalEl){ openModalEl.classList.remove('open'); return; }
+
+  // Layer 2: preview overlay (back-key path)
+  if(document.getElementById('pvOverlay').classList.contains('open')){
+    document.getElementById('pvOverlay').classList.remove('open'); return;
+  }
+
+  // Layer 3: lightbox (back-key path)
+  if(document.getElementById('lightbox')?.classList.contains('open')){
+    document.getElementById('lightbox').classList.remove('open'); return;
+  }
+
+  // Layer 4: page navigation
+  if(navStack.length <= 1){
+    // 讓瀏覽器處理原生離開行為（confirm 在 popstate 中無法阻擋導航，已移除）
+    return;
+  }
+
+  // Dirty form guard
+  const curPage=navStack[navStack.length-1];
+  if(curPage==='form' && _formDirty){
+    const action=confirm('尚有未儲存的資料\n\n確定要離開嗎？');
+    if(!action){
+      history.pushState({layer:'page',v:'form'}, '', '');
+      return;
+    }
+    _clearFormDirtyListeners();
+  }
+
+  navStack.pop();
+  const prev=navStack[navStack.length-1]||'customers';
+  _renderView(prev);
+  if(prev==='customers') renderCustomers();
+  else if(prev==='specs') renderSpecs();
+  else if(prev==='read' && curSpecId){
+    const fresh=specs.find(x=>x.id===curSpecId);
+    if(fresh) _renderReadContent(fresh);
+  }
+});
+
+// ═══ ① Customers ═══
+function renderCustomers(){
+  const q=(document.getElementById('customerSearch').value||'').toLowerCase();
+  const f=customers.filter(c=>!q||c.name.toLowerCase().includes(q));
+  const list=document.getElementById('customerList');
+  const empty=document.getElementById('customerEmpty');
+  if(!f.length){list.innerHTML='';empty.classList.remove('hidden');return;}
+  empty.classList.add('hidden');
+  list.innerHTML=f.map(c=>{
+    const cnt=specs.filter(s=>s.customerId===c.id).length;
+    return'<div class="customer-row" data-oid="'+escHtml(c.id)+'" onclick="openCustomer(this.dataset.oid)">'
+      +'<div class="cust-name">'+escHtml(c.name)+'</div>'
+      +'<div class="cust-count">'+cnt+' 筆規格</div>'
+      +'</div>';
+  }).join('');
+}
+function openCustomer(id){curCustId=id;const c=customers.find(x=>x.id===id);document.getElementById('specListTitle').textContent=c.name+' — 產品列表';saveUISetting('lastCustId',id);showView('specs');renderSpecs();}
+function openCustomerModal(id){
+  // Close manage modal first if open (only if actually open, to avoid spurious history.back())
+  const mgModal=document.getElementById('manageCustomersModal');
+  if(mgModal&&mgModal.classList.contains('open')) closeModal('manageCustomersModal');
+  const c=id?customers.find(x=>x.id===id):null;
+  document.getElementById('cmTitle').textContent=c?'編輯客戶':'新增客戶';
+  document.getElementById('cmId').value=c?c.id:'';
+  document.getElementById('cmName').value=c?c.name:'';
+  openModal('customerModal');
+}
+async function saveCustomer(){
+  const name=document.getElementById('cmName').value.trim();
+  const id=document.getElementById('cmId').value||'C'+Date.now();
+  await dbPut('customers',{id,name});
+  await loadData();renderCustomers();renderManageCustomers();closeModal('customerModal');toast('客戶已儲存','success');
+}
+async function deleteCustomer(id){
+  const cnt=specs.filter(s=>s.customerId===id).length;
+  if(!confirm(`確定刪除？此客戶有 ${cnt} 筆規格，一併刪除。`))return;
+  for(const s of specs.filter(s=>s.customerId===id)){await dbDel('specs',s.id);await dbDel('photos',s.id);}
+  for(const g of groups.filter(g=>g.customerId===id))await dbDel('groups',g.id);
+  await dbDel('customers',id);await loadData();renderCustomers();renderManageCustomers();toast('已刪除','info');
+}
+
+// Manage customers
+function openManageCustomers(){renderManageCustomers();openModal('manageCustomersModal');}
+function renderManageCustomers(){
+  const list=document.getElementById('manageCustomerList');
+  list.innerHTML=customers.map(c=>{
+    const cnt=specs.filter(s=>s.customerId===c.id).length;
+    return'<div class="manage-item">'
+      +'<input type="checkbox" class="manage-item-check mc-chk" data-id="'+escHtml(c.id)+'" onchange="updateMcSelCount()">'
+      +'<div class="manage-item-name">'+escHtml(c.name)+'</div>'
+      +'<div class="manage-item-meta">'+cnt+' 筆</div>'
+      +'<div class="manage-item-actions">'
+      +'<button class="btn btn-ghost btn-sm" data-cid="'+escHtml(c.id)+'" onclick="openCustomerModal(this.dataset.cid)">編輯</button>'
+      +'<button class="btn btn-danger btn-sm" data-cid="'+escHtml(c.id)+'" onclick="deleteCustomer(this.dataset.cid)">刪除</button>'
+      +'</div></div>';
+  }).join('');
+  updateMcSelCount();
+}
+function updateMcSelCount(){const n=document.querySelectorAll('.mc-chk:checked').length;document.getElementById('mcSelCount').textContent='已選 '+n;}
+function mcSelectAll(){document.querySelectorAll('.mc-chk').forEach(c=>c.checked=true);updateMcSelCount();}
+function mcClearAll(){document.querySelectorAll('.mc-chk').forEach(c=>c.checked=false);updateMcSelCount();}
+async function mcDeleteSelected(){
+  const ids=[...document.querySelectorAll('.mc-chk:checked')].map(c=>c.dataset.id);
+  if(!ids.length){toast('請先勾選客戶','error');return;}
+  if(!confirm(`確定刪除 ${ids.length} 位客戶及其所有規格？`))return;
+  for(const id of ids){
+    for(const s of specs.filter(s=>s.customerId===id)){await dbDel('specs',s.id);await dbDel('photos',s.id);}
+    for(const g of groups.filter(g=>g.customerId===id))await dbDel('groups',g.id);
+    await dbDel('customers',id);
+  }
+  await loadData();renderCustomers();renderManageCustomers();toast('已刪除','info');
+}
+
+// ═══ Groups ═══
+function openManageGroups(){renderManageGroups();openModal('manageGroupsModal');}
+function renderManageGroups(){
+  const custGroups=groups.filter(g=>g.customerId===curCustId);
+  const list=document.getElementById('manageGroupList');
+  if(!custGroups.length){list.innerHTML='<div style="color:var(--ink3);font-size:13px;padding:10px 0">尚無群組</div>';return;}
+  list.innerHTML=custGroups.map(g=>{
+    const cnt=specs.filter(s=>s.groupId===g.id).length;
+    return'<div class="manage-item">'
+      +'<input type="checkbox" class="manage-item-check mg-chk" data-id="'+escHtml(g.id)+'" onchange="updateMgSelCount()">'
+      +'<div class="manage-item-name">'+escHtml(g.name)+'</div>'
+      +'<div class="manage-item-meta">'+cnt+' 筆</div>'
+      +'<div class="manage-item-actions">'
+      +'<button class="btn btn-ghost btn-sm" data-gid="'+escHtml(g.id)+'" onclick="openGroupEditModal(this.dataset.gid)">編輯</button>'
+      +'<button class="btn btn-danger btn-sm" data-gid="'+escHtml(g.id)+'" onclick="deleteGroupById(this.dataset.gid)">刪除</button>'
+      +'</div></div>';
+  }).join('');
+  updateMgSelCount();
+}
+function updateMgSelCount(){const n=document.querySelectorAll('.mg-chk:checked').length;document.getElementById('mgSelCount').textContent='已選 '+n;}
+function mgSelectAll(){document.querySelectorAll('.mg-chk').forEach(c=>c.checked=true);updateMgSelCount();}
+function mgClearAll(){document.querySelectorAll('.mg-chk').forEach(c=>c.checked=false);updateMgSelCount();}
+async function mgDeleteSelected(){
+  const ids=[...document.querySelectorAll('.mg-chk:checked')].map(c=>c.dataset.id);
+  if(!ids.length){toast('請先勾選群組','error');return;}
+  if(!confirm(`確定刪除 ${ids.length} 個群組？底下規格移至未分組。`))return;
+  for(const id of ids){
+    for(const s of specs.filter(s=>s.groupId===id)){s.groupId=null;s.updatedAt=new Date().toISOString();await dbPut('specs',s);}
+    await dbDel('groups',id);
+  }
+  await loadData();renderSpecs();renderManageGroups();toast('已刪除','info');
+}
+async function deleteGroupById(id){
+  const cnt=specs.filter(s=>s.groupId===id).length;
+  if(!confirm(`確定刪除此群組？底下 ${cnt} 筆規格移至未分組。`))return;
+  for(const s of specs.filter(s=>s.groupId===id)){s.groupId=null;s.updatedAt=new Date().toISOString();await dbPut('specs',s);}
+  await dbDel('groups',id);await loadData();renderSpecs();renderManageGroups();toast('已刪除','info');
+}
+function openGroupEditModal(id){
+  const g=id?groups.find(x=>x.id===id):null;
+  document.getElementById('geTitle').textContent=g?'編輯群組':'新增群組';
+  document.getElementById('geId').value=g?g.id:'';
+  document.getElementById('geName').value=g?g.name:'';
+  document.getElementById('geDesc').value=g?(g.desc||''):'';
+  openModal('groupEditModal');
+}
+async function saveGroup(){
+  const name=document.getElementById('geName').value.trim();
+  if(!name){toast('請填寫群組名稱','error');return;}
+  const id=document.getElementById('geId').value||'G'+Date.now();
+  await dbPut('groups',{id,name,desc:document.getElementById('geDesc').value,customerId:curCustId});
+  await loadData();renderSpecs();renderManageGroups();closeModal('groupEditModal');toast('群組已儲存','success');
+}
+
+// ═══ ② Spec List ═══
+function setSpecView(mode){
+  specViewMode=mode;
+  document.getElementById('viewGrid').classList.toggle('active',mode==='grid');
+  document.getElementById('viewList').classList.toggle('active',mode==='list');
+  saveUISetting('specView',mode);
+  renderSpecs();
+}
+function renderSpecs(){
+  const q=(document.getElementById('specSearch').value||'').toLowerCase();
+  const custSpecs=specs.filter(s=>s.customerId===curCustId&&(!q||(s.displayName||'').toLowerCase().includes(q)||(GEAR_LABELS[s.gearType]||'').includes(q)));
+  const custGroups=groups.filter(g=>g.customerId===curCustId);
+  const container=document.getElementById('specContainer');
+  const empty=document.getElementById('specEmpty');
+  if(!custSpecs.length&&!custGroups.length){container.innerHTML='';empty.classList.remove('hidden');return;}
+  empty.classList.add('hidden');
+  let html='';
+  const bm=batchMode?'batch-mode':'';
+  custGroups.forEach(g=>{
+    const gSpecs=custSpecs.filter(s=>s.groupId===g.id);
+    const isOpen=openGroups.has(g.id);
+    html+=`<div class="group-block">
+      <div class="group-hdr" onclick="toggleGroup('${escHtml(g.id)}')">
+        <span class="group-arrow${isOpen?' open':''}">▶</span>
+        <span class="group-name">${escHtml(g.name)}</span>
+        <span class="group-cnt">${gSpecs.length} 筆</span>
+      </div>
+      <div class="group-body${isOpen?' open':''}" id="gb_${escHtml(g.id)}">
+        <div class="${bm}">${renderSpecItems(gSpecs)}</div>
+      </div>
+    </div>`;
+  });
+  const ungrouped=custSpecs.filter(s=>!s.groupId);
+  if(ungrouped.length||!custGroups.length){
+    if(custGroups.length>0)html+=`<div class="ungrouped-label">直屬規格</div>`;
+    html+=`<div class="${bm}">${renderSpecItems(ungrouped)}</div>`;
+  }
+  container.innerHTML=html;
+}
+function toggleGroup(id){if(openGroups.has(id))openGroups.delete(id);else openGroups.add(id);renderSpecs();}
+function renderSpecItems(items){
+  if(!items.length)return`<div style="padding:8px 0;font-size:12px;color:var(--ink3);font-family:var(--mono)">無規格紀錄</div>`;
+  return specViewMode==='grid'?renderSpecGrid(items):renderSpecList(items);
+}
+function renderSpecGrid(items){
+  return'<div class="spec-grid">'+items.map(s=>{
+    const thumb=s.thumbCache||null;
+    const sel=selectedSpecs.has(s.id);
+    const thumbHtml=thumb
+      ?'<img src="'+thumb+'" alt="">'
+      :'<div class="spec-thumb-ph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3.5"/></svg></div>';
+    const machines=s.machineRecords&&s.machineRecords.length?s.machineRecords.map(function(m){return m.machine;}).join(' / '):'—';
+    return '<div class="spec-card'+(sel?' selected':'')+'" data-sid="'+escHtml(s.id)+'" onclick="specCardClick(this.dataset.sid,event)">'
+      +'<div class="spec-thumb">'+thumbHtml
+      +'<div class="spec-type-badge">'+escHtml(GEAR_LABELS[s.gearType]||s.gearType)+'</div>'
+      +'</div>'
+      +'<input type="checkbox" class="spec-sel-check"'+(sel?' checked':'')
+      +' data-sid="'+escHtml(s.id)+'" onclick="event.stopPropagation();toggleSpecSel(this.dataset.sid)">'
+      +'<div class="spec-card-body">'
+      +'<div class="spec-card-id">'+escHtml(s.displayName)+'</div>'
+      +'<div class="spec-card-meta">'+escHtml((s.modulusUnit||'M')+(s.modulus||'—'))+' · '+escHtml(s.teeth||'—')+'T<br>'+escHtml(machines)+'</div>'
+      +'</div></div>';
+  }).join('')+'</div>';
+}
+function renderSpecList(items){
+  return'<div class="spec-list">'+items.map(s=>{
+    const thumb=s.thumbCache||null;
+    const sel=selectedSpecs.has(s.id);
+    const thumbHtml=thumb
+      ?'<img src="'+thumb+'" alt="">'
+      :'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.3"><circle cx="12" cy="12" r="10"/></svg>';
+    return '<div class="spec-list-item'+(sel?' selected':'')+'" data-sid="'+escHtml(s.id)+'" onclick="specCardClick(this.dataset.sid,event)">'
+      +'<input type="checkbox" class="sli-check"'+(sel?' checked':'')
+      +' data-sid="'+escHtml(s.id)+'" onclick="event.stopPropagation();toggleSpecSel(this.dataset.sid)">'
+      +'<div class="sli-thumb">'+thumbHtml+'</div>'
+      +'<div class="sli-info">'
+      +'<div class="sli-id">'+escHtml(s.displayName)+'</div>'
+      +'<div class="sli-meta">'+escHtml(GEAR_LABELS[s.gearType]||s.gearType)+' · '+escHtml((s.modulusUnit||'M')+(s.modulus||'—'))+'</div>'
+      +'</div></div>';
+  }).join('')+'</div>';
+}
+function specCardClick(id,e){if(batchMode){toggleSpecSel(id);}else{openSpecRead(id);}}
+
+// ═══ Read view ═══
+let expandedMachines = new Set(); // track which machine records are expanded
+
+function toggleReadMachine(idx){
+  if(expandedMachines.has(idx)) expandedMachines.delete(idx);
+  else expandedMachines.add(idx);
+  const s=specs.find(x=>x.id===curSpecId);
+  if(s) _renderReadContent(s);
+}
+
+function buildMachineCards(s){
+  const showGearSeq=s.gearType==='helical';
+  if(!s.machineRecords||!s.machineRecords.length) return '<span style="color:var(--ink3);font-size:13px">無加工紀錄</span>';
+  const isSingle=s.machineRecords.length===1;
+  return s.machineRecords.map(function(mr,i){
+    const isOpen=isSingle||expandedMachines.has(i);
+    const paramLine='進幾：<strong>'+escHtml(mr.feed||'—')+'</strong>　　迴轉：<strong>'+escHtml(mr.rpm||'—')+'</strong>';
+    let helHtml='';
+    if(showGearSeq){
+      helHtml='<div class="rv-machine-helical">'
+        +'數比：<strong>'+escHtml(mr.ratio||'—')+'</strong>　倒數：<strong>'+escHtml(mr.ratioInv||'—')+'</strong><br>'
+        +'使用數比：<strong>'+escHtml(mr.ratioUsed||'—')+'</strong><br>'
+        +'配齒順序：<strong>'+escHtml(mr.gearSeq||'—')+'</strong>'
+        +'</div>';
+    }
+    const toggleBtn = isSingle ? '' :
+      '<button onclick="toggleReadMachine('+i+')" style="background:none;border:1px solid var(--border);border-radius:var(--r);padding:2px 10px;font-family:var(--mono);font-size:11px;cursor:pointer;color:var(--ink3)">'
+      +(isOpen?'▲ 收起':'▼ 展開')+'</button>';
+    return '<div class="rv-machine">'
+      +'<div class="rv-machine-name">⚙ '+escHtml(mr.machine||'未命名機台')+'&nbsp;&nbsp;'+toggleBtn+'</div>'
+      +(isOpen ? '<div class="rv-machine-params">'+paramLine+'</div>'+(showGearSeq?helHtml:'') : '')
+      +'</div>';
+  }).join('');
+}
+
+// Render read view DOM content for spec s (no view switch, no navStack change)
+async function _renderReadContent(s){
+  curSpecId=s.id;
+  const isH=s.gearType==='helical'||s.gearType==='worm';
+  const showGearSeq=s.gearType==='helical';
+  const mu=s.modulusUnit||'M';
+  const photoRecord=await dbGet('photos',s.id);
+  currentPhotos=photoRecord?.photos?JSON.parse(JSON.stringify(photoRecord.photos)):[];
+  document.getElementById('readTitle').textContent=s.displayName||'產品規格';
+  const sub=document.getElementById('readSubtitle');
+  if(sub) sub.textContent=(GEAR_LABELS[s.gearType]||s.gearType||'')+(s.modulus?'　'+mu+s.modulus:'')+(s.teeth?'　'+s.teeth+'T':'');
+
+  const usesMod=GEAR_USES_MOD.has(s.gearType);
+  const fmtMod=(val,unit)=>!val?'':(unit==='DP'?val+' DP':'M '+val);
+  const fmtAng=(val)=>(!val&&val!==0)?'':val+'°';
+  const f23=(v,sign)=>{if(v===''||v==null)return null;const n=parseFloat(v);if(isNaN(n))return null;const s=_stripZeros(n);return sign?(n>=0?'+':'')+s:s;};
+  const tol=(nom,up,lo)=>{
+    if(!nom) return '<span style="color:var(--ink3)">—</span>';
+    const nStr=f23(nom,false)||'—';
+    const uStr=f23(up,true)||'+0.00';
+    const lStr=(()=>{if(lo===''||lo==null)return'-0.00';const n=parseFloat(lo);return n.toFixed(3).endsWith('0')?n.toFixed(2):n.toFixed(3);})();
+    return `<span style="display:inline-flex;align-items:center;gap:3px"><strong>${nStr}</strong>`
+      +`<span style="display:inline-flex;flex-direction:column;line-height:1.25;font-size:.8em">`
+      +`<span style="color:var(--green)">${uStr}</span><span style="color:var(--red)">${lStr}</span></span></span>`;
+  };
+
+  // Shared table helpers — same style as preview but slightly larger for screen reading
+  const rs=t=>`<tr><td colspan="4" style="background:#3a3530;color:#fff;font-weight:bold;text-align:center;padding:6px 8px;letter-spacing:.5px;font-size:13px">${t}</td></tr>`;
+  const r2=(l1,v1,l2,v2)=>`<tr>
+    <td style="background:var(--surface);font-weight:bold;padding:7px 8px;white-space:nowrap;font-size:13px;border:1px solid var(--border);width:22%">${l1}</td>
+    <td style="padding:7px 8px;font-size:13px;border:1px solid var(--border)">${v1??'<span style="color:var(--ink3)">—</span>'}</td>
+    <td style="background:var(--surface);font-weight:bold;padding:7px 8px;white-space:nowrap;font-size:13px;border:1px solid var(--border);width:22%">${l2??''}</td>
+    <td style="padding:7px 8px;font-size:13px;border:1px solid var(--border)">${v2??'<span style="color:var(--ink3)">—</span>'}</td>
+  </tr>`;
+  const r1=(l1,v1)=>`<tr>
+    <td style="background:var(--surface);font-weight:bold;padding:7px 8px;white-space:nowrap;font-size:13px;border:1px solid var(--border);width:22%">${l1}</td>
+    <td colspan="3" style="padding:7px 8px;font-size:13px;border:1px solid var(--border)">${v1??''}</td>
+  </tr>`;
+  const tbl=(rows)=>`<table style="width:100%;border-collapse:collapse;margin-bottom:6px">${rows}</table>`;
+
+  let html='';
+
+  // 照片
+  if(currentPhotos.length){
+    html+=tbl(rs('樣品照片')
+      +`<tr><td colspan="4" style="padding:8px;border:1px solid var(--border)">`
+      +`<div style="display:flex;flex-wrap:wrap;gap:6px">`
+      +currentPhotos.map((p,i)=>`<img src="${p.thumb}" onclick="openReadLightbox(${i})" style="width:80px;height:60px;object-fit:cover;border-radius:4px;cursor:pointer;border:1px solid var(--border)">`).join('')
+      +`</div></td></tr>`);
+  }
+
+  // A 基本規格
+  let basicRows=rs('基本規格')
+    +r2('齒輪類型',GEAR_LABELS[s.gearType]||s.gearType,'日期',s.date||'');
+  if(isH) basicRows+=r2('螺旋角',s.helicalAngle?fmtAng(s.helicalAngle):'—','螺旋方向',
+    s.helicalDir==='right'?'右旋 (R)':s.helicalDir==='left'?'左旋 (L)':'—');
+  basicRows+=r2(usesMod?'模數':'刀具規格', usesMod?fmtMod(s.modulus,mu):escHtml(s.cutterSpecFree||''), '壓力角', s.pressureAngle?fmtAng(s.pressureAngle):'')
+    +r2('齒數',s.teeth||'','內孔',s.bore?s.bore+' mm':'')
+    +r2('齒深 h',s.depth?s.depth+' mm':'','外徑',s.od?s.od+' mm':'')
+    +r2('總長度',s.totalLen?s.totalLen+' mm':'','加工長度',s.machLen?s.machLen+' mm':'');
+  html+=tbl(basicRows);
+
+  // B 量測規格
+  html+=tbl(rs('量測規格')
+    +r2('跨齒厚',tol(s.spanNom,s.spanUpper,s.spanLower),'卡尺厚',tol(s.caliperThick,s.caliperUpper,s.caliperLower))
+    +r2('圓棒直徑',s.pinDia?s.pinDia+' mm':'','圓棒測量',tol(s.pinMeas,s.pinUpper,s.pinLower)));
+
+  // C 加工紀錄 — 每台機台可展開
+  let machRows=rs('加工紀錄');
+  if(!s.machineRecords||!s.machineRecords.length){
+    machRows+=`<tr><td colspan="4" style="padding:8px;color:var(--ink3);font-size:13px;border:1px solid var(--border)">無加工紀錄</td></tr>`;
+  } else {
+    s.machineRecords.forEach((mr,i)=>{
+      const isOpen=expandedMachines.has(i)||(s.machineRecords.length===1);
+      machRows+=`<tr><td colspan="4" style="background:var(--surface2,#f0ece6);border:1px solid var(--border);padding:6px 10px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <strong style="font-size:13px">▪ ${mr.machine||'未命名機台'}</strong>
+          ${s.machineRecords.length>1?`<button onclick="toggleReadMachine(${i})" style="background:none;border:1px solid var(--border);border-radius:4px;padding:2px 10px;font-size:11px;cursor:pointer;color:var(--ink3)">${isOpen?'▲ 收':'▼ 展'}</button>`:''}
+        </div></td></tr>`;
+      if(isOpen){
+        machRows+=r2('進幾',mr.feed||'','迴轉',mr.rpm||'');
+        if(showGearSeq){
+          machRows+=r2('數比',mr.ratio||'','倒數',mr.ratioInv||'');
+          machRows+=r2('使用數比',mr.ratioUsed||'','配齒順序',mr.gearSeq||'');
+        }
+      }
+    });
+  }
+  html+=tbl(machRows);
+
+  // D 套具與備註
+  html+=tbl(rs('套具與備註')
+    +r1('備註說明', s.notes ? escHtml(s.notes).replace(/\n/g,'<br>') : '<span style="color:var(--ink3)">無備註</span>'));
+
+  document.getElementById('readContent').innerHTML=html;
+}
+
+async function openSpecRead(id){
+  let s=specs.find(x=>x.id===id);
+  if(!s){
+    // specs might not be loaded yet — reload from DB
+    await loadData();
+    s=specs.find(x=>x.id===id);
+  }
+  if(!s){ toast('找不到規格資料','error'); return; }
+  expandedMachines=new Set(); // reset only when opening a new spec
+  await _renderReadContent(s);
+  showView('read');
+}
+let _lbPhotos=[], _lbIdx=0;
+function _lbUpdate(){
+  document.getElementById('lbImg').src=_lbPhotos[_lbIdx].full;
+  const multi=_lbPhotos.length>1;
+  document.querySelector('.lb-prev').style.display=multi?'flex':'none';
+  document.querySelector('.lb-next').style.display=multi?'flex':'none';
+  const ctr=document.getElementById('lbCounter');
+  if(ctr) ctr.style.display=multi?'block':'none', ctr.textContent=(_lbIdx+1)+' / '+_lbPhotos.length;
+}
+function _openLightboxWith(photos, idx){
+  _lbPhotos=photos; _lbIdx=idx;
+  const lb=document.getElementById('lightbox');
+  lb.classList.add('open');
+  history.pushState({layer:'modal',id:'lightbox'},'','');
+  _lbUpdate();
+}
+function lbNav(dir){
+  _lbIdx=(_lbIdx+dir+_lbPhotos.length)%_lbPhotos.length;
+  _lbUpdate();
+}
+// Touch swipe
+(function(){
+  let tx=0;
+  const lb=()=>document.getElementById('lightbox');
+  document.addEventListener('touchstart',e=>{if(lb()?.classList.contains('open'))tx=e.touches[0].clientX;},{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!lb()?.classList.contains('open')||_lbPhotos.length<2)return;
+    const dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>50) lbNav(dx<0?1:-1);
+  },{passive:true});
+})();
+function openReadLightbox(i){_openLightboxWith(currentPhotos,i);}
+function openLightbox(i){_openLightboxWith(currentPhotos,i);}
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('open');
+  _skipOverlayClose=true; history.back();
+}
+function openEditFromRead(){openSpecForm(curSpecId,null);}
+function openPreviewFromRead(){openPreview();}
+function printFromRead(){printSpec();}
+function exportDocxFromRead(){exportSingleDocx();}
+async function deleteSpecFromRead(){
+  if(!curSpecId){toast('找不到規格 ID','error');return;}
+  const s=specs.find(x=>x.id===curSpecId);
+  if(!confirm(`確定刪除「${s?.displayName||curSpecId}」？\n此操作無法還原。`))return;
+  try{
+    await dbDel('specs',curSpecId);
+    await dbDel('photos',curSpecId);
+    await loadData();
+    // 返回規格列表
+    curSpecId=null;
+    navStack=navStack.filter(v=>v!=='read');
+    _renderView('specs');
+    renderSpecs();
+    toast('已刪除','info');
+  }catch(err){toast('刪除失敗：'+err.message,'error');}
+}
+function toggleSpecSel(id){if(selectedSpecs.has(id))selectedSpecs.delete(id);else selectedSpecs.add(id);updateBatchBar();renderSpecs();}
+function updateBatchBar(){document.getElementById('batchInfo').textContent=`已選 ${selectedSpecs.size} 筆`;document.getElementById('specBatchBar').classList.toggle('show',batchMode);}
+function enterBatchMode(){batchMode=true;selectedSpecs.clear();updateBatchBar();renderSpecs();}
+function exitBatchMode(){batchMode=false;selectedSpecs.clear();document.getElementById('specBatchBar').classList.remove('show');renderSpecs();}
+function batchSelectAll(){specs.filter(s=>s.customerId===curCustId).forEach(s=>selectedSpecs.add(s.id));updateBatchBar();renderSpecs();}
+function batchClearAll(){selectedSpecs.clear();updateBatchBar();renderSpecs();}
+async function batchDelete(){
+  if(!selectedSpecs.size){toast('請先勾選規格','error');return;}
+  if(!confirm('確定刪除 '+selectedSpecs.size+' 筆規格？\n此操作無法還原，請確認已備份重要資料。'))return;
+  // 倒數確認保護，防止誤觸批次刪除
+  const confirmed=await new Promise(function(resolve){
+    const overlay=document.createElement('div');
+    overlay.style.cssText='position:fixed;inset:0;background:rgba(26,23,20,.7);z-index:9000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)';
+    const box=document.createElement('div');
+    box.style.cssText='background:var(--surface);border:2px solid var(--red);border-radius:var(--r);padding:28px 32px;text-align:center;max-width:300px;width:90%';
+    box.innerHTML='<div style="font-size:16px;font-weight:700;color:var(--red);margin-bottom:12px">⚠ 確認批次刪除</div>'
+      +'<div style="font-size:13px;color:var(--ink2);margin-bottom:20px">即將刪除 <b>'+selectedSpecs.size+'</b> 筆規格，無法還原</div>'
+      +'<div id="batchDelCountdown" style="font-family:var(--mono);font-size:48px;font-weight:700;color:var(--red);margin-bottom:20px">5</div>'
+      +'<div style="display:flex;gap:10px;justify-content:center">'
+      +'<button class="btn btn-ghost" id="batchDelCancelBtn">取消</button>'
+      +'<button class="btn btn-danger" id="batchDelConfirmBtn" disabled style="opacity:.3">確認刪除</button>'
+      +'</div>';
+    overlay.appendChild(box);document.body.appendChild(overlay);
+    let cancelled=false;
+    document.getElementById('batchDelCancelBtn').addEventListener('click',function(){cancelled=true;document.body.removeChild(overlay);resolve(false);});
+    document.getElementById('batchDelConfirmBtn').addEventListener('click',function(){document.body.removeChild(overlay);resolve(true);});
+    let sec=5;
+    const timer=setInterval(function(){
+      sec--;
+      const cd=document.getElementById('batchDelCountdown');
+      if(cd)cd.textContent=sec;
+      if(sec<=0){
+        clearInterval(timer);
+        const btn=document.getElementById('batchDelConfirmBtn');
+        if(btn){btn.disabled=false;btn.style.opacity='1';}
+      }
+      if(cancelled)clearInterval(timer);
+    },1000);
+  });
+  if(!confirmed)return;
+  for(const id of selectedSpecs){await dbDel('specs',id);await dbDel('photos',id);}
+  await loadData();exitBatchMode();renderSpecs();toast('已刪除','info');
+}
+function batchMoveToGroup(){
+  if(!selectedSpecs.size){toast('請先勾選規格','error');return;}
+  document.getElementById('moveGroupCount').textContent=selectedSpecs.size;
+  const custGroups=groups.filter(g=>g.customerId===curCustId);
+  const list=document.getElementById('moveGroupList');
+  if(!custGroups.length){
+    list.innerHTML='<div style="color:var(--ink3);font-size:13px;padding:8px 0">此客戶尚無群組，請先建立群組</div>';
+  } else {
+    list.innerHTML=custGroups.map(function(g){
+      const cnt=specs.filter(s=>s.groupId===g.id).length;
+      return'<div class="manage-item" style="cursor:pointer" data-gid="'+escHtml(g.id)+'" onclick="doMoveToGroup(this.dataset.gid)">'
+        +'<div class="manage-item-name">'+escHtml(g.name)+'</div>'
+        +'<div class="manage-item-meta">'+cnt+' 筆</div>'
+        +'<div style="font-family:var(--mono);font-size:11px;color:var(--accent)">選此群組 →</div>'
+        +'</div>';
+    }).join('');
+  }
+  openModal('moveGroupModal');
+}
+async function doMoveToGroup(groupId){
+  const targetGroup=groupId||null;
+  for(const id of selectedSpecs){
+    const s=specs.find(x=>x.id===id);
+    if(s){s.groupId=targetGroup;s.updatedAt=new Date().toISOString();await dbPut('specs',s);}
+  }
+  await loadData();
+  closeModal('moveGroupModal');
+  exitBatchMode();
+  renderSpecs();
+  const gName=targetGroup?(groups.find(g=>g.id===targetGroup)?.name||'群組'):'直屬';
+  toast('已移至：'+gName,'success');
+}
+async function batchExportWord(){
+  if(!selectedSpecs.size){toast('請先勾選規格','error');return;}
+  const sel=specs.filter(s=>selectedSpecs.has(s.id));
+  const cust=customers.find(c=>c.id===curCustId);
+  toast(`產生 ${sel.length} 筆 Word 中...`,'info');
+  try{
+    await ensureDocx();
+    const{Document,Packer}=window.docx;
+    const sections=[];
+    for(const s of sel){
+      const photoRecord=await dbGet('photos',s.id);
+      const photos=photoRecord?.photos||[];
+      sections.push({properties:{page:{size:{width:11906,height:16838},margin:{top:454,right:454,bottom:454,left:454}}},children:await buildDocxChildren(s,cust,photos)});
+    }
+    const doc=new Document({styles:{default:{document:{run:{font:'Arial',size:20}}}},sections});
+    dlBlob(await Packer.toBlob(doc),`${cust?.name||'批次'}_選取規格_${new Date().toISOString().slice(0,10)}.docx`);
+    toast('匯出成功','success');
+  }catch(err){toast('匯出失敗：'+err.message,'error');console.error(err);}
+}
+
+// ═══ ③ Spec Form ═══
+async function openSpecForm(id,groupId){
+  curSpecId=id;
+  _formDirty=false; // reset dirty flag when form opens
+  // Clean up any leftover sym listeners from previous form session
+  ['span','pin','caliper'].forEach(which=>{
+    const upIdMap={span:'fSpanUpper',pin:'fPinUpper',caliper:'fCaliperUpper'};
+    const upper=document.getElementById(upIdMap[which]);
+    if(upper&&_symHandlers[which]){upper.removeEventListener('input',_symHandlers[which]);delete _symHandlers[which];}
+  });
+  const s=id?specs.find(x=>x.id===id):null;
+  if(id){const pr=await dbGet('photos',id);currentPhotos=pr?.photos?[...pr.photos]:[];}
+  else currentPhotos=[];
+  machineRecords=s&&s.machineRecords?JSON.parse(JSON.stringify(s.machineRecords)):[];
+  modulusUnit=(s?.modulusUnit)||'M';
+  document.getElementById('specTitleInput').value=s?s.displayName:'新規格';
+  const f=(fid,val)=>{const el=document.getElementById(fid);if(el)el.value=val??'';};
+  const _d=new Date(),_localDate=new Date(_d.getTime()-_d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  f('fGearType',s?.gearType||'spur');f('fDate',s?.date||_localDate);
+  f('fModulus',s?.modulus||'');f('fPressureAngle',s?.pressureAngle||'');f('fTeeth',s?.teeth||'');
+  f('fOD',s?.od||'');f('fDepth',s?.depth||'');f('fTotalLen',s?.totalLen||'');
+  f('fMachLen',s?.machLen||'');f('fBore',s?.bore||'');
+  f('fHelicalAngle',s?.helicalAngle||'');f('fHelicalDir',s?.helicalDir||'');
+  // Cutter fields
+  f('fCutterSpecFree',s?.cutterSpecFree||'');
+  f('fSpanNom',s?.spanNom||'');f('fSpanUpper',s?.spanUpper||'');f('fSpanLower',s?.spanLower||'');
+  f('fCaliperThick',s?.caliperThick||'');
+  f('fCaliperUpper',s?.caliperUpper||'');
+  f('fCaliperLower',s?.caliperLower||'');
+  if(s?.caliperSym) document.getElementById('caliperSym').checked=true;
+  f('fPinDia',s?.pinDia||'');f('fPinMeas',s?.pinMeas||'');f('fPinUpper',s?.pinUpper||'');f('fPinLower',s?.pinLower||'');
+  f('fNotes',s?.notes||'');
+  document.getElementById('spanSym').checked=s?.spanSym||false;
+  document.getElementById('pinSym').checked=s?.pinSym||false;
+  setModUnit(modulusUnit,false);
+  onGearTypeChange();updateTol('span');updateTol('pin');
+  onSymChange('span');onSymChange('pin');onSymChange('caliper'); // 恢復鎖定狀態
+  renderPhotoGrid();renderMachineRecords();
+  document.getElementById('view-form').dataset.groupId=groupId||'';
+  showView('form');
+  // Attach dirty-tracking listeners (once per open)
+  _attachFormDirtyListeners();
+}
+let _formDirty=false;
+function _attachFormDirtyListeners(){
+  const form=document.getElementById('view-form');
+  // Mark dirty on any input/change inside the form
+  form.addEventListener('input', _markFormDirty, {capture:true, once:false});
+  form.addEventListener('change', _markFormDirty, {capture:true, once:false});
+}
+function _markFormDirty(){ _formDirty=true; }
+function _clearFormDirtyListeners(){
+  const form=document.getElementById('view-form');
+  form.removeEventListener('input', _markFormDirty, true);
+  form.removeEventListener('change', _markFormDirty, true);
+  _formDirty=false;
+}
+function onTitleBlur(){
+  // 注意：標題不在此處自動寫入 DB，避免「照片已上傳但整筆未儲存」時產生不一致狀態
+  // 標題會在使用者按下「💾 儲存」時由 saveSpec() 統一寫入
+  // 僅更新麵包屑顯示，讓使用者知道標題已輸入
+  updateBC('form');
+}
+function setModUnit(unit,update=true){
+  modulusUnit=unit;
+  ['M','DP'].forEach(u=>{
+    const el=document.getElementById('unit'+u);
+    if(el) el.classList.toggle('active',u===unit);
+  });
+}
+function onGearTypeChange(){
+  _clearFieldError('fModulus'); // 清除可能殘留的模數紅框
+  const gt=document.getElementById('fGearType').value;
+  const isH=gt==='helical'||gt==='worm';  // both show helix angle/dir
+  const usesMod=GEAR_USES_MOD.has(gt);
+  document.getElementById('helicalAngleGrp').classList.toggle('hidden',!isH);
+  document.getElementById('helicalDirGrp').classList.toggle('hidden',!isH);
+  const mrHel=document.getElementById('mrHelicalSection');
+  if(mrHel) mrHel.style.display=(gt==='helical')?'':'none'; // only helical shows gearSeq
+  renderMachineRecords();
+  const lbl=document.getElementById('modulusLabel');
+  const wrap=document.getElementById('modulusWrap');
+  const freeInp=document.getElementById('fCutterSpecFree');
+  if(usesMod){
+    lbl.innerHTML='模數<span class="req">*</span>';
+    wrap.style.display='';
+    freeInp.style.display='none';
+  } else {
+    lbl.innerHTML='刀具規格';
+    wrap.style.display='none';
+    freeInp.style.display='';
+  }
+}
+
+// Strip trailing zeros: 30.120→30.12, 30.000→30
+function _stripZeros(n){
+  let s=n.toFixed(3).split('');
+  while(s[s.length-1]==='0') s.pop();
+  if(s[s.length-1]==='.') s.pop();
+  return s.join('')||'0';
+}
+function fmtTol(v,isNom){
+  if(v===''||v===null||v===undefined) return isNom?'':'—';
+  const n=parseFloat(v);
+  if(isNaN(n)) return v;
+  const s=_stripZeros(n);
+  return isNom?s:(n>=0?'+':'')+s;
+}
+// Per-field sym handlers (named refs for proper removeEventListener)
+const _symHandlers={};
+function onSymChange(which){
+  const symEl=document.getElementById(which+'Sym');
+  const sym=symEl.checked;
+  const upIdMap={span:'fSpanUpper',pin:'fPinUpper',caliper:'fCaliperUpper'};
+  const loIdMap={span:'fSpanLower',pin:'fPinLower',caliper:'fCaliperLower'};
+  const upper=document.getElementById(upIdMap[which]);
+  const lower=document.getElementById(loIdMap[which]);
+  if(!upper||!lower) return;
+  // Lock/unlock lower input based on sym state
+  lower.readOnly=sym;
+  lower.style.backgroundColor=sym?'var(--bg2)':'';
+  lower.style.color=sym?'var(--ink3)':'';
+  // Remove any previous listener for this field
+  if(_symHandlers[which]){upper.removeEventListener('input',_symHandlers[which]);delete _symHandlers[which];}
+  if(sym){
+    if(upper.value!==''){lower.value=(-Math.abs(parseFloat(upper.value)||0)).toFixed(3);}
+    _symHandlers[which]=function(){
+      if(upper.value!=='') lower.value=(-Math.abs(parseFloat(upper.value)||0)).toFixed(3);
+      updateTol(which);
+    };
+    upper.addEventListener('input',_symHandlers[which]);
+  }
+  updateTol(which);
+}
+function updateTol(which){
+  const map={
+    span:['fSpanNom','fSpanUpper','fSpanLower','spanTolPrev','spanNomEl','spanUpEl','spanLoEl'],
+    pin:['fPinMeas','fPinUpper','fPinLower','pinTolPrev','pinNomEl','pinUpEl','pinLoEl'],
+    caliper:['fCaliperThick','fCaliperUpper','fCaliperLower','caliperTolPrev','caliperNomEl','caliperUpEl','caliperLoEl'],
+  };
+  const [nomId,upId,loId,prevId,nomElId,upElId,loElId]=map[which]||map.span;
+  const nom=document.getElementById(nomId)?.value;
+  const up=document.getElementById(upId)?.value;
+  const lo=document.getElementById(loId)?.value;
+  const prev=document.getElementById(prevId);
+  if(!prev) return;
+  if(!nom){prev.classList.remove('show');return;}
+  prev.classList.add('show');
+  document.getElementById(nomElId).textContent=fmtTol(nom,true);
+  document.getElementById(upElId).textContent=up!==''&&up!=null?fmtTol(up,false):'+0';
+  document.getElementById(loElId).textContent=(()=>{
+    if(lo===''||lo===null||lo===undefined) return '-0';
+    const n=parseFloat(lo); return _stripZeros(n);
+  })();
+}
+
+// Machine records
+function renderMachineRecords(){
+  const gt=document.getElementById('fGearType').value;
+  const showGearSeq=gt==='helical'; // only helical shows ratio/gearSeq
+  const container=document.getElementById('machineRecords');
+  if(!machineRecords.length){container.innerHTML='';return;}
+  container.innerHTML=machineRecords.map((mr,i)=>{
+    const isOpen=mr._open;
+    const paramLine='進幾：'+(mr.feed||'—')+'　迴轉：'+(mr.rpm||'—');
+    let helLines='';
+    if(showGearSeq){
+      helLines='<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-family:var(--mono);font-size:12px;color:var(--ink2);line-height:2">'
+        +'數比：'+escHtml(mr.ratio||'—')+'　倒數：'+escHtml(mr.ratioInv||'—')+'<br>'
+        +'使用數比：'+escHtml(mr.ratioUsed||'—')+'<br>'
+        +'配齒順序：'+escHtml(mr.gearSeq||'—')
+        +'</div>';
+    }
+    return'<div class="machine-record">'
+      +'<div class="mr-hdr" data-mri="'+i+'" onclick="toggleMR(parseInt(this.dataset.mri))">'
+      +'<span class="mr-arrow'+(isOpen?' open':'')+'">▶</span>'
+      +'<span class="mr-name">'+escHtml(mr.machine||'未命名機台')+'</span>'
+      +'<div style="display:flex;gap:5px">'
+      +'<button class="mr-del" data-mri="'+i+'" onclick="event.stopPropagation();editMR(parseInt(this.dataset.mri))">編輯</button>'
+      +'<button class="mr-del" data-mri="'+i+'" onclick="event.stopPropagation();deleteMR(parseInt(this.dataset.mri))">刪除</button>'
+      +'</div></div>'
+      +'<div class="mr-body'+(isOpen?' open':'')+'">'
+      +'<div style="font-family:var(--mono);font-size:14px;color:var(--ink);padding:2px 0">'+escHtml(paramLine)+'</div>'
+      +helLines
+      +'</div></div>';
+  }).join('');
+}
+function toggleMR(i){machineRecords[i]._open=!machineRecords[i]._open;renderMachineRecords();}
+function addMachineRecord(){openMRModal(-1);}
+function editMR(i){openMRModal(i);}
+function deleteMR(i){if(!confirm('確定刪除此機台紀錄？'))return;machineRecords.splice(i,1);renderMachineRecords();}
+function openMRModal(idx){
+  const isH=document.getElementById('fGearType').value==='helical';
+  const mr=idx>=0?machineRecords[idx]:null;
+  document.getElementById('mrTitle').textContent=mr?'編輯機台紀錄':'新增機台紀錄';
+  document.getElementById('mrIdx').value=idx;
+  document.getElementById('mrMachine').value=mr?mr.machine:'';
+  document.getElementById('mrFeed').value=mr?mr.feed:'';
+  document.getElementById('mrRPM').value=mr?mr.rpm:'';
+  document.getElementById('mrRatio').value=mr?mr.ratio:'';
+  document.getElementById('mrRatioInv').value=mr?mr.ratioInv:'';
+  document.getElementById('mrRatioUsed').value=mr?mr.ratioUsed:'';
+  document.getElementById('mrGearSeq').value=mr?mr.gearSeq:'';
+  document.getElementById('mrHelicalSection').style.display=isH?'':'none';
+  openModal('mrModal');
+}
+function saveMachineRecord(){
+  const machine=document.getElementById('mrMachine').value.trim();
+  if(!machine){toast('請填寫機台名稱','error');return;}
+  const isH=document.getElementById('fGearType').value==='helical';
+  const rec={
+    id:'MR'+Date.now(),machine,
+    feed:document.getElementById('mrFeed').value,
+    rpm:document.getElementById('mrRPM').value,
+    ratio:isH?document.getElementById('mrRatio').value:'',
+    ratioInv:isH?document.getElementById('mrRatioInv').value:'',
+    ratioUsed:isH?document.getElementById('mrRatioUsed').value:'',
+    gearSeq:isH?document.getElementById('mrGearSeq').value:'',
+    _open:true,
+  };
+  const idx=parseInt(document.getElementById('mrIdx').value);
+  if(idx>=0)machineRecords[idx]={...machineRecords[idx],...rec};
+  else machineRecords.push(rec);
+  renderMachineRecords();closeModal('mrModal');
+}
+
+const gv=id=>{const el=document.getElementById(id);return el?el.value:'';};
+function _clearFieldError(id){const el=document.getElementById(id);if(el)el.style.borderColor='';}
+function _setFieldError(id){
+  const el=document.getElementById(id);
+  if(el){el.style.borderColor='var(--red)';el.oninput=()=>{_clearFieldError(id);el.oninput=null;};}
+}
+async function saveSpec(){
+  const gt=gv('fGearType');
+  const usesMod=GEAR_USES_MOD.has(gt);
+  const mod=usesMod?gv('fModulus'):'ok'; // non-mod types skip modulus check
+  const teeth=gv('fTeeth');
+  let firstErr=null;
+  if(usesMod&&!mod){_setFieldError('fModulus');firstErr=firstErr||'fModulus';}
+  if(!teeth){_setFieldError('fTeeth');firstErr=firstErr||'fTeeth';}
+  if(firstErr){
+    document.getElementById(firstErr).scrollIntoView({behavior:'smooth',block:'center'});
+    toast('請填寫必填欄位（紅框處）','error');return;
+  }
+  const displayName=document.getElementById('specTitleInput').value.trim()||`${modulusUnit}${mod}x${teeth}T`;
+  const groupId=curSpecId?(specs.find(x=>x.id===curSpecId)?.groupId||null):(document.getElementById('view-form').dataset.groupId||null);
+  const id=curSpecId||'S'+Date.now();
+  const clean=machineRecords.map(({_open,...rest})=>rest);
+  const thumbCache=currentPhotos.length?currentPhotos[0].thumb:null;
+  try{
+    await dbPut('specs',{
+      id,displayName,customerId:curCustId,groupId,modulusUnit,
+      gearType:gt,date:gv('fDate'),
+      modulus:usesMod?gv('fModulus'):'',
+      pressureAngle:gv('fPressureAngle'),teeth:gv('fTeeth'),
+      od:gv('fOD'),depth:gv('fDepth'),totalLen:gv('fTotalLen'),machLen:gv('fMachLen'),bore:gv('fBore'),
+      helicalAngle:gv('fHelicalAngle'),helicalDir:gv('fHelicalDir'),
+      cutterSpecFree:usesMod?'':gv('fCutterSpecFree'),
+      spanNom:gv('fSpanNom'),spanUpper:gv('fSpanUpper'),spanLower:gv('fSpanLower'),
+      spanSym:document.getElementById('spanSym').checked,
+      caliperThick:gv('fCaliperThick'),caliperUpper:gv('fCaliperUpper'),caliperLower:gv('fCaliperLower'),
+      caliperSym:document.getElementById('caliperSym')?.checked||false,
+      pinDia:gv('fPinDia'),pinMeas:gv('fPinMeas'),pinUpper:gv('fPinUpper'),pinLower:gv('fPinLower'),
+      pinSym:document.getElementById('pinSym').checked,
+      notes:gv('fNotes'),machineRecords:clean,thumbCache,
+      updatedAt:new Date().toISOString(),
+    });
+    await dbPut('photos',{id,photos:currentPhotos});
+    curSpecId=id;
+    await loadData();
+    updateBC('form');
+    renderSpecs();
+    _clearFormDirtyListeners(); // saved — no longer dirty
+    const savedSpec = specs.find(x=>x.id===id);
+    if(savedSpec) _renderReadContent(savedSpec);
+    toast('已儲存','success');
+    // 儲存後背景檢查空間，超過 70% 主動提示（不打擾正常操作，用低優先度執行）
+    setTimeout(async()=>{
+      try{
+        const allPhotos=await dbAll('photos');
+        let photoBytes=0;
+        allPhotos.forEach(pr=>{if(pr.photos)pr.photos.forEach(p=>{photoBytes+=(p.thumb||'').length*0.75+(p.full||'').length*0.75;});});
+        const pct=(photoBytes/(500*1024*1024))*100;
+        if(pct>=80){
+          toast('⚠ 儲存空間已達 '+pct.toFixed(0)+'%！請至同步設定頁匯出備份並清理舊照片。','error');
+        } else if(pct>=70){
+          toast('ℹ 照片空間已達 '+pct.toFixed(0)+'%，建議定期匯出備份。','info');
+        }
+      }catch(e){/* 靜默失敗，不影響主流程 */}
+    }, 800);
+  }catch(err){
+    toast('儲存失敗：儲存空間可能已滿，請清理舊資料或匯出備份 ('+err.name+')','error');
+  }
+}
+
+// ═══ Photos ═══
+async function handlePhoto(e){
+  const files=Array.from(e.target.files);
+  if(!files.length)return;
+  const saveBtn=document.querySelector('#formSaveBar button[onclick="saveSpec()"]');
+  const lock=()=>{
+    if(saveBtn){saveBtn.disabled=true;saveBtn.textContent='處理中...';saveBtn.style.opacity='.5';}
+    document.getElementById('loadingOverlay').style.display='block';
+  };
+  const unlock=()=>{
+    if(saveBtn){saveBtn.disabled=false;saveBtn.textContent='💾 儲存';saveBtn.style.opacity='';}
+    document.getElementById('loadingOverlay').style.display='none';
+  };
+  const resizeP=(src,max,q,isPng)=>new Promise(res=>resizeImg(src,max,q,isPng,res));
+  const readFile=(file)=>new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=ev=>res(ev.target.result);
+    r.onerror=()=>rej(new Error('讀取失敗'));
+    r.readAsDataURL(file);
+  });
+  lock();
+  try{
+    for(const file of files){
+      const isPng=file.type==='image/png';
+      try{
+        const src=await readFile(file);
+        const full=await resizeP(src,1920,.85,isPng);
+        if(full===null)continue;
+        const thumb=await resizeP(src,300,.80,isPng);
+        if(thumb===null)continue;
+        currentPhotos.push({thumb,full});
+        renderPhotoGrid();
+        // 每張圖片處理完後讓出主執行緒，確保 Loading 動畫與按鈕狀態能順利更新
+        await new Promise(r=>setTimeout(r,0));
+      }catch(err){toast('讀取圖片失敗','error');}
+    }
+  }finally{
+    // 無論成功、失敗或例外，必定解鎖按鈕與 Loading 狀態
+    unlock();
+    e.target.value='';
+  }
+}
+function resizeImg(src,max,q,isPng,cb){
+  const img=new Image();
+  let _done=false;
+  const finish=(dataUrl)=>{if(_done)return;_done=true;cb(dataUrl);};
+  img.onload=()=>{
+    try{
+      let w=img.width,h=img.height;
+      if(!w||!h){toast('圖片解析失敗（尺寸異常）','error');finish(null);return;}
+      if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const ctx=c.getContext('2d');
+      if(!isPng){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}
+      ctx.drawImage(img,0,0,w,h);
+      const dataUrl=c.toDataURL(isPng?'image/png':'image/jpeg',q);
+      img.src='';c.width=0;c.height=0;
+      finish(dataUrl);
+    }catch(e){toast('圖片處理失敗：'+e.message,'error');finish(null);}
+  };
+  img.onerror=()=>{
+    // Fallback: try createImageBitmap (supports more formats on Android/Chrome)
+    if(typeof createImageBitmap==='function'&&src.startsWith('data:')){
+      fetch(src).then(r=>r.blob()).then(blob=>createImageBitmap(blob)).then(bmp=>{
+        try{
+          let w=bmp.width,h=bmp.height;
+          if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+          const c=document.createElement('canvas');c.width=w;c.height=h;
+          const ctx=c.getContext('2d');
+          if(!isPng){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}
+          ctx.drawImage(bmp,0,0,w,h);bmp.close();
+          const dataUrl=c.toDataURL(isPng?'image/png':'image/jpeg',q);
+          c.width=0;c.height=0;finish(dataUrl);
+        }catch(e2){toast('圖片格式不支援，請轉換為 JPG / PNG','error');finish(null);}
+      }).catch(()=>{toast('圖片格式不支援，請轉換為 JPG / PNG','error');finish(null);});
+      return;
+    }
+    toast('圖片格式不支援，請轉換為 JPG / PNG','error');finish(null);
+  };
+  img.src=src;
+}
+function renderPhotoGrid(){
+  const grid=document.getElementById('photoGrid');
+  grid.innerHTML=currentPhotos.map((p,i)=>`
+    <div class="photo-item" onclick="openLightbox(${i})">
+      <img src="${p.thumb}" alt="">
+      <button class="photo-del" onclick="event.stopPropagation();delPhoto(${i})" title="刪除">✕</button>
+      ${i===0
+        ? '<div class="photo-cover-badge">封面</div>'
+        : `<button class="photo-cover-btn" onclick="event.stopPropagation();setCover(${i})" title="設為封面">★</button>`
+      }
+    </div>`).join('')+
+    `<label class="photo-add" for="photoInput"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>新增照片</label>`;
+}
+function setCover(i){
+  const [chosen]=currentPhotos.splice(i,1);
+  currentPhotos.unshift(chosen);
+  renderPhotoGrid();
+}
+function delPhoto(i){currentPhotos.splice(i,1);renderPhotoGrid();}
+function openLightbox(i){document.getElementById('lbImg').src=currentPhotos[i].full;openModal('lightbox');}
+function closeLightbox(){closeModal('lightbox');}
+
+// ═══ A4 Preview ═══
+function collectForm(){
+  const s=curSpecId?(specs.find(x=>x.id===curSpecId)||{}):{};
+  const gt=gv('fGearType');
+  const usesMod=GEAR_USES_MOD.has(gt);
+  return{...s,displayName:document.getElementById('specTitleInput').value||'規格',
+    gearType:gt,modulusUnit,
+    modulus:usesMod?gv('fModulus'):'',
+    cutterSpecFree:usesMod?'':gv('fCutterSpecFree'),
+    date:gv('fDate'),
+    pressureAngle:gv('fPressureAngle'),teeth:gv('fTeeth'),od:gv('fOD'),depth:gv('fDepth'),
+    totalLen:gv('fTotalLen'),machLen:gv('fMachLen'),bore:gv('fBore'),
+    helicalAngle:gv('fHelicalAngle'),helicalDir:gv('fHelicalDir'),
+    spanNom:gv('fSpanNom'),spanUpper:gv('fSpanUpper'),spanLower:gv('fSpanLower'),
+    caliperThick:gv('fCaliperThick'),caliperUpper:gv('fCaliperUpper'),caliperLower:gv('fCaliperLower'),
+    caliperSym:document.getElementById('caliperSym')?.checked||false,
+    pinDia:gv('fPinDia'),pinMeas:gv('fPinMeas'),pinUpper:gv('fPinUpper'),pinLower:gv('fPinLower'),
+    notes:gv('fNotes'),photos:currentPhotos,machineRecords:machineRecords.map(function(r){const{_open,...rest}=r;return rest;}),
+  };
+}
+function _f23(v,sign){
+  if(v===''||v===null||v===undefined) return null;
+  const n=parseFloat(v); if(isNaN(n)) return null;
+  const s=_stripZeros(n);
+  return sign?(n>=0?'+':'')+s:s;
+}
+function tolStr(nom,up,lo){
+  if(!nom)return'';
+  const nStr=_f23(nom,false)||'—';
+  const uStr=_f23(up,true)||'+0';
+  const lStr=(()=>{if(lo===''||lo===null||lo===undefined)return'-0';const n=parseFloat(lo);return _stripZeros(n);})();
+  return`<span style="display:inline-flex;align-items:center;gap:4px;font-size:inherit;white-space:nowrap"><span style="font-weight:bold">${nStr}</span><span style="display:inline-flex;flex-direction:column;line-height:1.2;font-size:.82em;min-width:44px"><span style="color:#1a6b2a">${uStr}</span><span style="color:#8a2a2a">${lStr}</span></span></span>`;
+}
+function buildPvHTML(s,customer,fontSize='10pt',photos){
+  const isH=s.gearType==='helical'||s.gearType==='worm';
+  const showGearSeq=s.gearType==='helical';
+  const mu=s.modulusUnit||'M';
+  const fs=fontSize;
+  const fmtMod=(val,unit)=>!val?'':(unit==='DP'?val+' DP':'M '+val);
+  const fmtAng=(val)=>!val?'':val+'°';
+  const r2=(l1,v1,l2,v2)=>'<tr><td class="pvtl">'+l1+'</td><td>'+(v1||'')+'</td><td class="pvtl">'+(l2||'')+'</td><td>'+(v2||'')+'</td></tr>';
+  const r1=(l1,v1)=>'<tr><td class="pvtl">'+l1+'</td><td colspan="3">'+(v1||'')+'</td></tr>';
+  const rs=t=>'<tr><td colspan="4" class="pvts">'+t+'</td></tr>';
+
+  const usesMod=GEAR_USES_MOD.has(s.gearType);
+  const modOrSpec=usesMod?fmtMod(s.modulus,mu):(s.cutterSpecFree||'');
+  const modOrSpecLabel=usesMod?'模數':'刀具規格';
+
+  let h='<table class="pvt" style="font-size:'+fs+'">'
+    +rs('基本規格')
+    +r2('齒輪類型',GEAR_LABELS[s.gearType]||s.gearType,'日期',s.date||'')
+    +(isH?r2('螺旋角',fmtAng(s.helicalAngle),'螺旋方向',s.helicalDir==='right'?'右旋 (R)':s.helicalDir==='left'?'左旋 (L)':''):'')
+    +r2(modOrSpecLabel,modOrSpec,'壓力角',fmtAng(s.pressureAngle))
+    +r2('齒數',s.teeth||'','內孔',s.bore?s.bore+' mm':'')
+    +r2('齒深 h',s.depth?s.depth+' mm':'','外徑',s.od?s.od+' mm':'')
+    +r2('總長度',s.totalLen?s.totalLen+' mm':'','加工長度',s.machLen?s.machLen+' mm':'')
+    +'</table>';
+
+  // ── 量測規格 ──
+  h+='<table class="pvt" style="font-size:'+fs+'">'
+    +rs('量測規格')
+    +r2('跨齒厚',tolStr(s.spanNom,s.spanUpper,s.spanLower),'卡尺厚',tolStr(s.caliperThick,s.caliperUpper,s.caliperLower))
+    +r2('圓棒直徑',s.pinDia?s.pinDia+' mm':'','圓棒測量',tolStr(s.pinMeas,s.pinUpper,s.pinLower))
+    +'</table>';
+
+  // ── 加工紀錄 ──
+  if(s.machineRecords&&s.machineRecords.length){
+    let mrHtml='<table class="pvt" style="font-size:'+fs+'">'+rs('加工紀錄')
+      +'<tr><td colspan="4" style="padding:4pt 5pt;background:#faf8f5">';
+    s.machineRecords.forEach(mr=>{
+      const paramLine='進幾：'+(mr.feed||'—')+'　　迴轉：'+(mr.rpm||'—');
+      let helPart='';
+      if(showGearSeq){
+        helPart='<br>數比：'+(mr.ratio||'—')+'　倒數：'+(mr.ratioInv||'—')
+          +'<br>使用數比：'+(mr.ratioUsed||'—')
+          +'<br>配齒順序：'+(mr.gearSeq||'—');
+      }
+      mrHtml+='<div class="pv-mr-card" style="font-size:'+fs+'">'
+        +'<div class="pv-mr-name">▪ '+(mr.machine||'未命名')+'</div>'
+        +'<div class="pv-mr-row">'+paramLine+helPart+'</div>'
+        +'</div>';
+    });
+    mrHtml+='</td></tr></table>';
+    h+=mrHtml;
+  }
+
+  h+='<table class="pvt" style="font-size:'+fs+'">'
+    +rs('套具與備註')
+    +r1('備註說明',escHtml(s.notes||'').replace(/\n/g,'<br>'))
+    +'</table>';
+
+  if(photos&&photos.length){
+    h+='<div style="font-size:8pt;font-weight:bold;margin:3pt 0 2pt;color:#333">▪ 樣品照片</div>'
+      +'<div class="pv-photos">'+photos.map(p=>'<img src="'+p.thumb+'">').join('')+'</div>';
+  }
+  return h;
+}
+
+const A4H=842;
+function measureHeight(html){
+  const m=document.createElement('div');
+  m.style.cssText='position:fixed;left:-9999px;top:0;visibility:hidden;width:595px;padding:23px;box-sizing:border-box;font-family:Noto Sans TC,Arial,sans-serif;background:#fff';
+  m.innerHTML=html;
+  document.body.appendChild(m);
+  const h=m.scrollHeight;
+  document.body.removeChild(m);
+  return h;
+}
+async function openPreview(){
+  let s;
+  const isReadView=!document.getElementById('view-read').classList.contains('hidden');
+  const isFormView=!document.getElementById('view-form').classList.contains('hidden');
+  if(isReadView && curSpecId){
+    s=specs.find(x=>x.id===curSpecId);
+    if(!s){toast('找不到規格資料','error');return;}
+  } else {
+    s=collectForm();
+  }
+  const cust=customers.find(c=>c.id===curCustId);
+  // Fetch photos from store (currentPhotos already loaded in read view; re-fetch to be safe)
+  const photoRecord=curSpecId?await dbGet('photos',curSpecId):null;
+  const photos=photoRecord?.photos||currentPhotos||[];
+  const sizes=['10pt','9.5pt','9pt','8.5pt','8pt'];
+  let chosenSize='10pt',contentH=0,over=false;
+  for(const sz of sizes){
+    const html=buildPvHTML(s,cust,sz,photos);
+    const h=measureHeight(html);
+    if(h<=A4H){chosenSize=sz;contentH=h;over=false;break;}
+    else{chosenSize=sz;contentH=h;over=true;}
+  }
+  const st=document.getElementById('pvStatus');
+  st.className='pv-status'+(over?' over':'');
+  st.innerHTML=over?`⚠ 超出 A4（${chosenSize} 仍超出）`:`✓ 符合一頁 A4（字體 ${chosenSize}，剩 ${A4H-contentH}px）`;
+  const finalHtml=buildPvHTML(s,cust,chosenSize,photos);
+  const pg=document.createElement('div');
+  pg.className='a4-page';if(over)pg.style.minHeight=contentH+'px';
+  pg.innerHTML=finalHtml;
+  if(over){const l=document.createElement('div');l.className='a4-overflow-line';pg.appendChild(l);const t=document.createElement('div');t.className='a4-overflow-tint';pg.appendChild(t);}
+  const badge=document.createElement('div');badge.className='pg-badge';badge.textContent=over?'⚠ 超出':'✓ '+chosenSize;pg.appendChild(badge);
+  const sc=document.getElementById('pvScroll');sc.innerHTML='';sc.appendChild(pg);
+  document.getElementById('pvOverlay').classList.add('open');
+  history.pushState({layer:'overlay',id:'pvOverlay'},'','');
+}
+// ═══ Print ═══
+async function printSpec(){
+  const s=curSpecId?specs.find(x=>x.id===curSpecId):collectForm();
+  if(!s){toast('請先儲存再列印','error');return;}
+  // Fetch photos from store
+  const photoRecord=curSpecId?await dbGet('photos',curSpecId):null;
+  const photos=photoRecord?.photos||[];
+  const cust=customers.find(c=>c.id===curCustId);
+  const isH=s.gearType==='helical';
+  const mu=s.modulusUnit||'M';
+  // Auto font size for print
+  const sizes=[12,11,10,9];
+  let chosenPt=12;
+  const measurePrint=(pt)=>{
+    const tmp=document.createElement('div');
+    tmp.style.cssText=`position:fixed;left:-9999px;top:0;width:190mm;visibility:hidden;font-size:${pt}pt;font-family:'Noto Sans TC',Arial`;
+    tmp.innerHTML=buildPrintInner(s,cust,isH,mu,pt+'pt',photos);
+    document.body.appendChild(tmp);const h=tmp.scrollHeight;document.body.removeChild(tmp);return h;
+  };
+  const MAX_H=1047;
+  for(const pt of sizes){if(measurePrint(pt)<=MAX_H){chosenPt=pt;break;}}
+  const printArea=document.getElementById('print-area');
+  printArea.innerHTML=buildPrintInner(s,cust,isH,mu,chosenPt+'pt',photos);
+  printArea.style.cssText=`display:block;font-size:${chosenPt}pt`;
+  // Wait for all images to load before printing
+  const imgs=Array.from(printArea.querySelectorAll('img'));
+  const ready=imgs.length===0
+    ?Promise.resolve()
+    :Promise.all(imgs.map(img=>new Promise(r=>{if(img.complete)r();else{img.onload=r;img.onerror=r;}})));
+  ready.then(()=>{
+    requestAnimationFrame(()=>{
+      window.onafterprint=()=>{
+        printArea.style.display='none';
+        window.onafterprint=null;
+      };
+      window.print();
+    });
+  });
+}
+function buildPrintInner(s,cust,isH,mu,fs,photos){
+  const tStr=(nom,up,lo)=>{
+    if(!nom)return'';
+    const u=(up!==''&&up!=null)?(parseFloat(up)>=0?'+':'')+parseFloat(up).toFixed(3):'+0.000';
+    const l=(lo!==''&&lo!=null)?(parseFloat(lo)>0?'+':'')+parseFloat(lo).toFixed(3):'-0.000';
+    return parseFloat(nom).toFixed(3)+'<sup>'+u+'</sup><sub>'+l+'</sub>';
+  };
+  const r2=(l1,v1,l2,v2)=>'<tr><td class="pl">'+l1+'</td><td>'+(v1||'')+'</td><td class="pl">'+(l2||'')+'</td><td>'+(v2||'')+'</td></tr>';
+  const r1=(l1,v1)=>'<tr><td class="pl">'+l1+'</td><td colspan="3">'+(v1||'')+'</td></tr>';
+  const rs=t=>'<tr><td colspan="4" class="ps">'+t+'</td></tr>';
+  // No title/subtitle - tables fill the page directly
+  let html='<table class="pt" style="font-size:'+fs+'">'
+    +rs('基本規格')
+    +r2('齒輪類型',GEAR_LABELS[s.gearType],'日期',s.date||'')
+    +r2('模數',s.modulus?mu+s.modulus:'','壓力角',s.pressureAngle?s.pressureAngle+'°':'')
+    +r2('齒數',s.teeth||'','外徑',s.od?s.od+' mm':'')
+    +r2('齒深 h',s.depth?s.depth+' mm':'','加工長度',s.machLen?s.machLen+' mm':'')
+    +r2('總長度',s.totalLen?s.totalLen+' mm':'','內孔',s.bore?s.bore+' mm':'')
+    +(isH?r2('螺旋角',s.helicalAngle?s.helicalAngle+'°':'','螺旋方向',s.helicalDir==='right'?'右旋(R)':s.helicalDir==='left'?'左旋(L)':''):'')
+    +rs('量測規格')
+    +r2('跨齒厚',tStr(s.spanNom,s.spanUpper,s.spanLower),'圓棒直徑',s.pinDia?s.pinDia+' mm':'')
+    +r1('圓棒測量',tStr(s.pinMeas,s.pinUpper,s.pinLower))
+    +rs('套具與備註')
+    +r1('備註說明',escHtml(s.notes||'').replace(/\n/g,'<br>'))
+    +(photos&&photos.length?'<tr><td class="pl" style="vertical-align:top">樣品照片</td><td colspan="3"><div class="print-photos">'+photos.map(function(p){return'<img src="'+p.full+'">';}).join('')+'</div></td></tr>':'')
+    +'</table>';
+  // Machine records - inline compact per machine
+  if(s.machineRecords&&s.machineRecords.length){
+    let mrInner='';
+    s.machineRecords.forEach(function(mr){
+      const paramLine='進幾：'+(mr.feed||'—')+'　　迴轉：'+(mr.rpm||'—');
+      let helPart='';
+      if(isH){
+        helPart='<br>數比：'+(mr.ratio||'—')+'　倒數：'+(mr.ratioInv||'—')
+          +'<br>使用數比：'+(mr.ratioUsed||'—')
+          +'<br>配齒順序：'+(mr.gearSeq||'—');
+      }
+      mrInner+='<div style="border:1pt solid #ccc;padding:2pt 5pt;margin-bottom:2pt;background:#f8f8f8">'
+        +'<div style="font-weight:bold;border-bottom:1pt solid #ddd;margin-bottom:1.5pt;padding-bottom:1pt">▪ '+(mr.machine||'未命名')+'</div>'
+        +'<div style="line-height:1.8">'+paramLine+helPart+'</div>'
+        +'</div>';
+    });
+    html+='<table class="pt" style="font-size:'+fs+';margin-top:3pt">'
+      +rs('加工紀錄')
+      +'<tr><td colspan="4" style="padding:4pt 5pt">'+mrInner+'</td></tr>'
+      +'</table>';
+  }
+  return html;
+}
+
+// ═══ Export ═══
+function exportCSV(){
+  if(!specs.length){toast('沒有資料','error');return;}
+  const hdr=['客戶','群組','規格名稱','齒輪類型','模數制','模數','壓力角','齒數','外徑','齒深','總長','加工長','內孔','跨齒厚','上偏差','下偏差','圓棒徑','圓棒測量','備註'];
+  const rows=specs.map(s=>{
+    const c=customers.find(x=>x.id===s.customerId);
+    const g=groups.find(x=>x.id===s.groupId);
+    return[c?.name||'',g?.name||'',s.displayName,GEAR_LABELS[s.gearType]||s.gearType,s.modulusUnit||'M',s.modulus,s.pressureAngle,s.teeth,s.od,s.depth,s.totalLen,s.machLen,s.bore,s.spanNom,s.spanUpper,s.spanLower,s.pinDia,s.pinMeas,(s.notes||'').replace(/,/g,'，')];
+  });
+  dl('\uFEFF'+[hdr,...rows].map(r=>r.join(',')).join('\n'),`齒輪紀錄_${new Date().toISOString().slice(0,10)}.csv`,'text/csv;charset=utf-8');
+  toast('CSV 匯出成功','success');
+}
+async function exportJSON(){
+  const allPhotos=await dbAll('photos');
+  dl(JSON.stringify({customers,specs,groups,photos:allPhotos,exportedAt:new Date().toISOString(),ver:5},null,2),`GearRecord_${new Date().toISOString().slice(0,10)}.json`,'application/json');
+  toast('JSON 匯出','success');
+}
+function importJSON(){document.getElementById('importInput').click();}
+async function handleImport(e){
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!Array.isArray(data.customers)||!Array.isArray(data.specs))throw new Error('格式錯誤');
+    if(!confirm(`確認匯入？\n${data.customers.length} 客戶，${data.specs.length} 規格\n\n⚠ 本地資料將被完整覆蓋`))return;
+    // 先備份本地資料至記憶體，寫入失敗時可還原
+    const backup={
+      customers:[...customers],
+      specs:[...specs],
+      groups:[...groups],
+      photos:await dbAll('photos'),
+    };
+    try{
+      await dbClr('customers');await dbClr('specs');await dbClr('groups');await dbClr('photos');
+      for(const c of data.customers)await dbPut('customers',c);
+      for(const s of data.specs)await dbPut('specs',s);
+      for(const g of(data.groups||[]))await dbPut('groups',g);
+      for(const p of(data.photos||[]))await dbPut('photos',p);
+      await loadData();renderCustomers();toast('匯入成功','success');
+    }catch(writeErr){
+      // 寫入失敗 → 還原備份
+      await dbClr('customers');await dbClr('specs');await dbClr('groups');await dbClr('photos');
+      for(const c of backup.customers)await dbPut('customers',c);
+      for(const s of backup.specs)await dbPut('specs',s);
+      for(const g of backup.groups)await dbPut('groups',g);
+      for(const p of backup.photos)await dbPut('photos',p);
+      await loadData();renderCustomers();
+      throw new Error('寫入失敗，已還原本地資料：'+writeErr.message);
+    }
+  }catch(err){toast('匯入失敗：'+err.message,'error');}
+  e.target.value='';
+}
+async function clearAll(){
+  // First confirm
+  if(!confirm('⚠ 確定清除所有資料？\n此操作無法還原，請先備份！\n\n按「確定」後將進入 9 秒倒計時保護。'))return;
+  // Countdown modal
+  await new Promise(function(resolve){
+    const overlay=document.createElement('div');
+    overlay.style.cssText='position:fixed;inset:0;background:rgba(26,23,20,.7);z-index:9000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)';
+    const box=document.createElement('div');
+    box.style.cssText='background:var(--surface);border:2px solid var(--red);border-radius:var(--r);padding:28px 32px;text-align:center;max-width:300px;width:90%';
+    box.innerHTML='<div style="font-size:16px;font-weight:700;color:var(--red);margin-bottom:12px">⚠ 即將清除所有資料</div>'
+      +'<div style="font-size:13px;color:var(--ink2);margin-bottom:20px">請等待倒計時結束才能確認</div>'
+      +'<div id="clearCountdown" style="font-family:var(--mono);font-size:48px;font-weight:700;color:var(--red);margin-bottom:20px">9</div>'
+      +'<div style="display:flex;gap:10px;justify-content:center">'
+      +'<button id="clearCancelBtn" class="btn btn-ghost" onclick="this.closest(\'div\').parentElement.parentElement._cancel()">取消</button>'
+      +'<button id="clearConfirmBtn" class="btn btn-danger" disabled style="opacity:.3">確認清除</button>'
+      +'</div>';
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    let cancelled=false;
+    overlay._cancel=function(){cancelled=true;document.body.removeChild(overlay);resolve(false);};
+    document.getElementById('clearConfirmBtn').addEventListener('click',function(){
+      document.body.removeChild(overlay);resolve(true);
+    });
+    let sec=9;
+    const timer=setInterval(function(){
+      sec--;
+      const cd=document.getElementById('clearCountdown');
+      if(cd) cd.textContent=sec;
+      if(sec<=0){
+        clearInterval(timer);
+        const btn=document.getElementById('clearConfirmBtn');
+        if(btn){btn.disabled=false;btn.style.opacity='1';}
+      }
+      if(cancelled) clearInterval(timer);
+    },1000);
+  }).then(async function(confirmed){
+    if(!confirmed)return;
+    await dbClr('customers');await dbClr('specs');await dbClr('groups');await dbClr('photos');
+    await loadData();renderCustomers();toast('所有資料已清除','info');
+  });
+}
+function dl(content,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();}
+
+// ═══ Google Drive ═══
+let accessToken=null;
+function saveApiKeys(){localStorage.setItem('gapi_cid',document.getElementById('gapiClientId').value);localStorage.setItem('gapi_key',document.getElementById('gapiApiKey').value);}
+function loadApiKeys(){const cid=localStorage.getItem('gapi_cid')||'';const key=localStorage.getItem('gapi_key')||'';if(cid)document.getElementById('gapiClientId').value=cid;if(key)document.getElementById('gapiApiKey').value=key;}
+function addLog(msg){const el=document.getElementById('syncLog');if(el)el.innerHTML+=`[${new Date().toLocaleTimeString('zh-TW')}] ${msg}\n`;}
+// Google Auth 分為兩階段：
+// 1. initGoogleLibs()  → 在背景預先載入 script，不需要使用者手勢
+// 2. initGoogleAuth()  → 由按鈕直接觸發，同步呼叫 requestAccessToken，Safari 不會阻擋彈窗
+let _gapiReady=false; // 標記 script 是否已載入完畢
+async function initGoogleLibs(){
+  // 在切換到 sync 分頁時預先呼叫，確保授權按鈕點擊時 script 已就緒
+  const cid=document.getElementById('gapiClientId').value.trim(),key=document.getElementById('gapiApiKey').value.trim();
+  if(!cid||!key||_gapiReady)return;
+  try{
+    if(!window.gapi){await loadScript('https://apis.google.com/js/api.js');await new Promise(r=>gapi.load('client',r));await gapi.client.init({apiKey:key,discoveryDocs:['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']});}
+    if(!window.google?.accounts?.oauth2)await loadScript('https://accounts.google.com/gsi/client');
+    _gapiReady=true;
+  }catch(e){_gapiReady=false;}
+}
+async function initGoogleAuth(){
+  const cid=document.getElementById('gapiClientId').value.trim(),key=document.getElementById('gapiApiKey').value.trim();
+  if(!cid||!key){toast('請填寫 Client ID 與 API Key','error');return;}
+  // 若尚未預載（使用者直接點按鈕），先同步初始化
+  if(!_gapiReady){
+    toast('正在初始化 Google 服務，請稍後再試...','info');
+    await initGoogleLibs();
+    if(!_gapiReady){toast('Google 服務載入失敗，請確認網路','error');return;}
+  }
+  // 此處由使用者點擊直接觸發，符合 Safari User Gesture 要求，不會被阻擋
+  google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive.file',callback:resp=>{
+    if(resp.error){toast('授權失敗','error');return;}
+    accessToken=resp.access_token;gapi.client.setToken({access_token:accessToken});
+    document.getElementById('driveActions').classList.remove('hidden');addLog('✓ 授權成功');toast('Drive 連線成功','success');
+  }}).requestAccessToken({prompt:'consent'});
+}
+const DRIVE_FILE='GearRecordData.json';
+async function syncToDrive(){
+  if(!accessToken){toast('請先連接 Google','error');return;}
+  try{
+    const allPhotos=await dbAll('photos');
+    const data=JSON.stringify({customers,specs,groups,photos:allPhotos,updatedAt:new Date().toISOString(),ver:5});
+    const bdr='GRS_BDR',meta=JSON.stringify({name:DRIVE_FILE,mimeType:'application/json'});
+    const search=await gapi.client.drive.files.list({q:`name='${DRIVE_FILE}' and trashed=false`,fields:'files(id)'});
+    const files=search.result.files;
+    const url=files.length?`https://www.googleapis.com/upload/drive/v3/files/${files[0].id}?uploadType=multipart`:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+    const method=files.length?'PATCH':'POST';
+    const body=`--${bdr}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${bdr}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${bdr}--`;
+    const resp=await fetch(url,{method,headers:{Authorization:'Bearer '+accessToken,'Content-Type':`multipart/related; boundary="${bdr}"`},body});
+    if(!resp.ok)throw new Error(await resp.text());
+    addLog('✓ 上傳成功');toast('上傳成功','success');
+  }catch(e){addLog('✕ 失敗：'+e.message);toast('上傳失敗','error');}
+}
+async function syncFromDrive(){
+  if(!accessToken){toast('請先連接 Google','error');return;}
+  try{
+    const search=await gapi.client.drive.files.list({q:`name='${DRIVE_FILE}' and trashed=false`,fields:'files(id,modifiedTime)'});
+    const files=search.result.files;if(!files.length){toast('Drive 無備份','error');return;}
+    const resp=await fetch(`https://www.googleapis.com/drive/v3/files/${files[0].id}?alt=media`,{headers:{Authorization:'Bearer '+accessToken}});
+    if(!resp.ok)throw new Error('下載失敗：'+resp.status);
+    // Parse and validate BEFORE touching local DB
+    let data;
+    try{data=await resp.json();}catch(e){throw new Error('JSON 解析失敗，遠端資料可能已損毀');}
+    if(!Array.isArray(data.customers)||!Array.isArray(data.specs))throw new Error('遠端資料格式錯誤，中止下載');
+    if(!confirm(`確認下載並合併？\n雲端：${data.customers.length} 客戶，${data.specs.length} 規格\n本地：${customers.length} 客戶，${specs.length} 規格\n${data.updatedAt||''}\n\n規格將依時間戳記保留最新版本，客戶與群組以雲端為準。`))return;
+
+    // ── ③ 時間戳記合併（Merge）邏輯 ──
+    for(const remoteSpec of data.specs){
+      const localSpec=await dbGet('specs',remoteSpec.id);
+      let shouldUpdate=false;
+
+      if(!localSpec){
+        shouldUpdate=true; // 本地沒有 → 直接寫入
+      } else {
+        const remoteTime=remoteSpec.updatedAt?new Date(remoteSpec.updatedAt):new Date(0);
+        const localTime=localSpec.updatedAt?new Date(localSpec.updatedAt):new Date(0);
+        if(remoteTime>localTime) shouldUpdate=true; // 雲端較新 → 寫入
+      }
+
+      if(shouldUpdate){
+        await dbPut('specs',remoteSpec);
+        // 照片必須跟著較新的 Spec 一起覆蓋更新，避免「有 spec 無照片」的漏洞
+        const remotePhoto=(data.photos||[]).find(p=>p.id===remoteSpec.id);
+        if(remotePhoto) await dbPut('photos',remotePhoto);
+      }
+    }
+    // customers / groups 目前無 updatedAt，以雲端資料為準（全量覆蓋）
+    // 先備份本地資料至記憶體，確認寫入成功前不清除，防止網路中斷造成資料遺失
+    const backupCustomers=[...customers];
+    const backupGroups=[...groups];
+    try{
+      await dbClr('customers');await dbClr('groups');
+      for(const c of data.customers)await dbPut('customers',c);
+      for(const g of(data.groups||[]))await dbPut('groups',g);
+    }catch(writeErr){
+      // 寫入失敗 → 還原本地備份
+      await dbClr('customers');await dbClr('groups');
+      for(const c of backupCustomers)await dbPut('customers',c);
+      for(const g of backupGroups)await dbPut('groups',g);
+      throw new Error('寫入失敗，已還原本地資料：'+writeErr.message);
+    }
+
+    await loadData();renderCustomers();addLog('✓ 下載並合併成功');toast('下載並合併成功','success');
+  }catch(e){addLog('✕ 失敗：'+e.message);toast('下載失敗：'+e.message,'error');}
+}
+function loadScript(src){return new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s);});}
+
+// ═══ Word Export ═══
+async function ensureDocx(){
+  if(window.docx)return;
+  // Try loading docx
+  await loadScript('https://unpkg.com/docx@7.8.2/build/index.js');
+  if(!window.docx)throw new Error('docx.js 載入失敗，請確認網路連線');
+}
+function b64toU8(b64){
+  try{
+    const raw=b64.includes(',')?b64.split(',')[1]:b64;
+    const bin=atob(raw);
+    const arr=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    return arr;
+  }catch(e){return new Uint8Array(0);}
+}
+function dlBlob(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+function wTolStr(nom,up,lo){
+  if(!nom)return'';
+  const u=(up!==''&&up!=null)?(parseFloat(up)>=0?'+':'')+parseFloat(up).toFixed(3):'+0.000';
+  const l=(lo!==''&&lo!=null)?(parseFloat(lo)>0?'+':'')+parseFloat(lo).toFixed(3):'-0.000';
+  return parseFloat(nom).toFixed(3)+'  '+u+' / '+l;
+}
+async function buildDocxChildren(s, customer, photos){
+  const D = window.docx;
+  const{Paragraph,TextRun,Table,TableRow,TableCell,
+        AlignmentType,BorderStyle,WidthType,ShadingType}=D;
+  const isH = s.gearType==='helical'||s.gearType==='worm';
+  const showGearSeq = s.gearType==='helical';
+  const mu  = s.modulusUnit||'M';
+
+  // 4-col table (label|val|label|val) — compact horizontal pairs
+  const TW = 9906; // page width DXA
+  const CL = 1700; // label col
+  const CV = Math.floor((TW - CL*2) / 2); // value col
+
+  const bdr = {style:BorderStyle.SINGLE, size:6, color:'888888'};
+  const bdrs= {top:bdr, bottom:bdr, left:bdr, right:bdr};
+  const cm  = {top:65, bottom:65, left:120, right:80};
+
+  function lc(t){
+    return new TableCell({borders:bdrs, margins:cm,
+      shading:{fill:'DEDAD4', type:ShadingType.CLEAR},
+      width:{size:CL, type:WidthType.DXA},
+      children:[new Paragraph({children:[
+        new TextRun({text:String(t||''), bold:true, font:'Noto Sans TC', size:18})
+      ]})]
+    });
+  }
+  function vc(t, span){
+    const w = span===3 ? TW-CL : CV;
+    return new TableCell({borders:bdrs, margins:cm,
+      columnSpan: span||1,
+      width:{size:w, type:WidthType.DXA},
+      children:[new Paragraph({children:[
+        new TextRun({text:String(t||''), font:'Noto Sans TC', size:18})
+      ]})]
+    });
+  }
+  // Section header (full width dark)
+  function sr(title){
+    return new TableRow({children:[
+      new TableCell({borders:bdrs, margins:cm, columnSpan:4,
+        shading:{fill:'3A3530', type:ShadingType.CLEAR},
+        width:{size:TW, type:WidthType.DXA},
+        children:[new Paragraph({alignment:AlignmentType.CENTER, children:[
+          new TextRun({text:title, bold:true, color:'FFFFFF', font:'Noto Sans TC', size:20})
+        ]})]
+      })
+    ]});
+  }
+  // 2-pair row: l1|v1|l2|v2
+  function r2(l1,v1,l2,v2){
+    if(l2===undefined) return new TableRow({children:[lc(l1),vc(v1,3)]});
+    return new TableRow({children:[lc(l1),vc(v1),lc(l2),vc(v2)]});
+  }
+  // Full-width label+value
+  function r1(l1,v1){ return r2(l1,v1); }
+  // Machine sub-header
+  function mrHdr(name){
+    return new TableRow({children:[
+      new TableCell({borders:bdrs, margins:cm, columnSpan:4,
+        shading:{fill:'EEEBE6', type:ShadingType.CLEAR},
+        width:{size:TW, type:WidthType.DXA},
+        children:[new Paragraph({children:[
+          new TextRun({text:'▪ '+String(name||'未命名機台'), bold:true, font:'Noto Sans TC', size:18})
+        ]})]
+      })
+    ]});
+  }
+
+  // Format helpers
+  const fmtMod=(val,unit)=>!val?'':(unit==='DP'?val+' DP':'M '+val);
+  const fmtAng=(val)=>!val?'':val+'°';
+  function tStr(nom,up,lo){
+    if(!nom) return '';
+    const f23=(v,sign)=>{if(v===''||v==null)return null;const n=parseFloat(v);if(isNaN(n))return null;const s=_stripZeros(n);return sign?(n>=0?'+':'')+s:s;};
+    const nStr=f23(nom,false)||'—';
+    const uStr=f23(up,true)||'+0';
+    const lStr=(()=>{if(lo===''||lo==null)return'-0';return _stripZeros(parseFloat(lo));})();
+    return nStr+'  '+uStr+' / '+lStr;
+  }
+
+  const usesMod=GEAR_USES_MOD.has(s.gearType);
+  const modOrSpec=usesMod?fmtMod(s.modulus,mu):(s.cutterSpecFree||'');
+  const modOrSpecLabel=usesMod?'模數':'刀具規格';
+
+  const rows = [];
+  rows.push(sr('基本規格'));
+  rows.push(r2('齒輪類型', GEAR_LABELS[s.gearType]||s.gearType, '日期', s.date||''));
+  if(isH) rows.push(r2('螺旋角', fmtAng(s.helicalAngle), '螺旋方向',
+    s.helicalDir==='right'?'右旋 (R)':s.helicalDir==='left'?'左旋 (L)':''));
+  rows.push(r2(modOrSpecLabel, modOrSpec, '壓力角', fmtAng(s.pressureAngle)));
+  rows.push(r2('齒數', s.teeth||'', '內孔', s.bore?s.bore+' mm':''));
+  rows.push(r2('齒深 h', s.depth?s.depth+' mm':'', '外徑', s.od?s.od+' mm':''));
+  rows.push(r2('總長度', s.totalLen?s.totalLen+' mm':'', '加工長度', s.machLen?s.machLen+' mm':''));
+
+  // ── 量測規格 ──
+  rows.push(sr('量測規格'));
+  rows.push(r2('跨齒厚', tStr(s.spanNom,s.spanUpper,s.spanLower),
+               '卡尺厚', tStr(s.caliperThick,s.caliperUpper,s.caliperLower)));
+  rows.push(r2('圓棒直徑', s.pinDia?s.pinDia+' mm':'',
+               '圓棒測量', tStr(s.pinMeas,s.pinUpper,s.pinLower)));
+
+  // ── 加工紀錄 ──
+  if(s.machineRecords&&s.machineRecords.length){
+    rows.push(sr('加工紀錄'));
+    s.machineRecords.forEach(mr=>{
+      rows.push(mrHdr(mr.machine));
+      rows.push(r2('進幾', mr.feed||'', '迴轉', mr.rpm||''));
+      if(showGearSeq){
+        rows.push(r2('數比', mr.ratio||'', '倒數', mr.ratioInv||''));
+        rows.push(r2('使用數比', mr.ratioUsed||'', '配齒順序', mr.gearSeq||''));
+      }
+    });
+  }
+
+  // ── 套具與備註 ──
+  rows.push(sr('套具與備註'));
+  rows.push(r1('備註說明', s.notes||''));
+
+  const children = [
+    new Table({
+      width:{size:TW, type:WidthType.DXA},
+      columnWidths:[CL,CV,CL,CV],
+      rows
+    })
+  ];
+
+  // ── 照片：表格欄框，每排 2 張，可在 Word 中調整 ──
+  if(photos&&photos.length&&D.ImageRun){
+    const{Table:T2,TableRow:TR2,TableCell:TC2,ImageRun:IR}=D;
+    const COLS=2;
+    const CELL_W=Math.floor(TW/COLS);
+    const IMG_W=190,IMG_H=143;
+    const imgBdr={style:BorderStyle.SINGLE,size:4,color:'CCCCCC'};
+    const imgBdrs={top:imgBdr,bottom:imgBdr,left:imgBdr,right:imgBdr};
+    const hdrRow=new TR2({children:[new TC2({borders:imgBdrs,margins:{top:60,bottom:60,left:100,right:100},
+      columnSpan:COLS,width:{size:TW,type:WidthType.DXA},
+      shading:{fill:'3A3530',type:ShadingType.CLEAR},
+      children:[new Paragraph({alignment:AlignmentType.CENTER,children:[
+        new TextRun({text:'樣品照片',bold:true,color:'FFFFFF',font:'Noto Sans TC',size:20})
+      ]})]
+    })]});
+    const dataRows=[];
+    for(let i=0;i<photos.length;i+=COLS){
+      const cells=[];
+      for(let j=0;j<COLS;j++){
+        const idx=i+j;
+        let cellChildren=[];
+        if(idx<photos.length){
+          try{
+            const imgData=photos[idx].full;
+            const imgBytes=b64toU8(imgData);
+            const mimeMatch=imgData.match(/^data:image\/(\w+);base64/);
+            const imgType=mimeMatch?(mimeMatch[1]==='jpeg'?'jpg':mimeMatch[1]):'jpg';
+            if(imgBytes.length>0){
+              cellChildren=[new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:40,after:40},
+                children:[new IR({data:imgBytes,transformation:{width:IMG_W,height:IMG_H},type:imgType})]
+              })];
+            }
+          }catch(err){console.warn('Skip photo',idx,err);}
+        }
+        if(!cellChildren.length) cellChildren=[new Paragraph({children:[]})];
+        cells.push(new TC2({borders:imgBdrs,margins:{top:60,bottom:60,left:60,right:60},
+          width:{size:CELL_W,type:WidthType.DXA},children:cellChildren}));
+      }
+      dataRows.push(new TR2({children:cells}));
+    }
+    children.push(new Paragraph({spacing:{before:180},children:[]}));
+    children.push(new T2({width:{size:TW,type:WidthType.DXA},
+      columnWidths:Array(COLS).fill(CELL_W),rows:[hdrRow,...dataRows]}));
+  }
+  return children;
+}
+async function exportSingleDocx(){
+  const s=curSpecId?specs.find(x=>x.id===curSpecId):null;
+  if(!s){toast('請先儲存再匯出','error');return;}
+  toast('產生 Word 中...','info');
+  try{
+    await ensureDocx();
+    const{Document,Packer}=window.docx;
+    const cust=customers.find(c=>c.id===s.customerId);
+    const photoRecord=await dbGet('photos',s.id);
+    const photos=photoRecord?.photos||[];
+    const ch=await buildDocxChildren(s,cust,photos);
+    const doc=new Document({
+      compatibility:{version:15},
+      styles:{default:{document:{run:{font:'Arial',size:18}}}},
+      sections:[{
+        properties:{page:{size:{width:11906,height:16838},margin:{top:454,right:454,bottom:454,left:454}}},
+        children:ch
+      }]
+    });
+    const blob=await Packer.toBlob(doc);
+    const safeSpecName=(s.displayName||'規格').replace(/[\\/:*?"<>|\n\r]/g,'_');
+    const safeCustName=(cust?.name||'').replace(/[\\/:*?"<>|\n\r]/g,'_');
+    const name=`${safeSpecName}_${safeCustName}.docx`;
+    dlBlob(blob,name);
+    toast('Word 匯出成功','success');
+  }catch(err){
+    console.error('Word export error:',err);
+    toast('匯出失敗：'+err.message,'error');
+  }
+}
+async function exportAllSpecsDocx(){
+  const cs=specs.filter(s=>s.customerId===curCustId);
+  if(!cs.length){toast('無規格','error');return;}
+  const cust=customers.find(c=>c.id===curCustId);
+  toast(`產生 ${cs.length} 筆 Word 中...`,'info');
+  try{
+    await ensureDocx();
+    const{Document,Packer}=window.docx;
+    const sections=[];
+    for(const s of cs){
+      const photoRecord=await dbGet('photos',s.id);
+      const photos=photoRecord?.photos||[];
+      sections.push({properties:{page:{size:{width:11906,height:16838},margin:{top:454,right:454,bottom:454,left:454}}},children:await buildDocxChildren(s,cust,photos)});
+    }
+    const doc=new Document({styles:{default:{document:{run:{font:'Arial',size:18}}}},sections});
+    dlBlob(await Packer.toBlob(doc),`${cust?.name||'整批'}_所有規格_${new Date().toISOString().slice(0,10)}.docx`);
+    toast('整批匯出成功','success');
+  }catch(err){toast('匯出失敗：'+err.message,'error');console.error(err);}
+}
+
+// ═══ Modal / Toast ═══
+function toast(msg,type='info'){
+  const el=document.createElement('div');el.className=`toast ${type}`;
+  el.innerHTML=`<span>${{success:'✓',error:'✕',info:'ℹ'}[type]||''}</span>${msg}`;
+  document.getElementById('toast-wrap').appendChild(el);setTimeout(()=>el.remove(),3200);
+}
+// Backdrop click intentionally does NOT close modals (per user requirement)
+
+// ═══ Load / Seed ═══
+async function loadData(){customers=await dbAll('customers');specs=await dbAll('specs');groups=await dbAll('groups');}
+async function seedTestData(){
+  const SEED_CUST_ID='C_anshun_seed';
+  const SEED_SPEC_ID='S_anshun_seed_01';
+  if(customers.find(c=>c.id===SEED_CUST_ID))return;
+  await dbPut('customers',{id:SEED_CUST_ID,name:'安順',contact:'',phone:'',notes:''});
+  await dbPut('specs',{
+    id:SEED_SPEC_ID,displayName:'12DPx24T-右旋45',customerId:SEED_CUST_ID,groupId:null,
+    modulusUnit:'DP',gearType:'helical',date:'',modulus:'12',pressureAngle:'20',teeth:'24',
+    od:'77',depth:'',totalLen:'45',machLen:'',bore:'45.15',
+    helicalAngle:'45',helicalDir:'right',
+    spanNom:'30.12',spanUpper:'0.04',spanLower:'-0.04',spanSym:true,
+    pinDia:'',pinMeas:'',pinUpper:'',pinLower:'',pinSym:false,
+    notes:'暫用38加長心軸＋套具(有套具紀錄)\n一次2顆，同方向疊，毛邊比較好處理(突出部分朝下)',
+    machineRecords:[{id:'MR1',machine:'義大利機',feed:'36',rpm:'123',ratio:'2.481096274',ratioInv:'0.40304764',ratioUsed:'0.40305',gearSeq:'30.52.51.73'}],
+    thumbCache:null,updatedAt:new Date().toISOString(),
+  });
+  await dbPut('photos',{id:SEED_SPEC_ID,photos:[]});
+  await loadData();
+}
+
+// ═══ Storage calculator ═══
+async function calcStorage(){
+  const el=document.getElementById('storageInfo');
+  const fill=document.getElementById('storageFill');
+  if(!el)return;
+  el.textContent='計算中...';
+  try{
+    // Estimate sizes
+    const custsStr=JSON.stringify(customers);
+    const groupsStr=JSON.stringify(groups);
+    const specsStr=JSON.stringify(specs);
+    // Photos from dedicated store
+    const allPhotos=await dbAll('photos');
+    let photoBytes=0;
+    allPhotos.forEach(function(pr){
+      if(pr.photos)pr.photos.forEach(function(p){
+        photoBytes+=(p.thumb||'').length*0.75+(p.full||'').length*0.75;
+      });
+    });
+    const dataBytes=new Blob([custsStr+groupsStr+specsStr]).size;
+    const totalBytes=dataBytes+photoBytes;
+    function fmt(b){
+      if(b<1024)return b+'B';
+      if(b<1048576)return(b/1024).toFixed(1)+'KB';
+      return(b/1048576).toFixed(2)+'MB';
+    }
+    el.innerHTML='客戶 / 群組資料：<strong>'+fmt(custsStr.length+groupsStr.length)+'</strong><br>'
+      +'規格資料：<strong>'+fmt(dataBytes)+'</strong><br>'
+      +'照片（縮圖＋原圖）：<strong>'+fmt(photoBytes)+'</strong><br>'
+      +'<span style="color:var(--accent)">合計：<strong>'+fmt(totalBytes)+'</strong></span>';
+    // Rough percentage vs 500MB
+    const pct=Math.min(100,(totalBytes/(500*1024*1024))*100);
+    if(fill){
+      fill.style.width=pct.toFixed(1)+'%';
+      // 顏色分級：綠(正常) → 橘(注意 60%) → 紅(警告 80%)
+      fill.classList.remove('warn','danger');
+      if(pct>=80) fill.classList.add('danger');
+      else if(pct>=60) fill.classList.add('warn');
+    }
+    // 警告訊息區塊
+    const warnEl=document.getElementById('storageWarnMsg');
+    if(warnEl){
+      if(pct>=80){
+        warnEl.style.display='block';
+        warnEl.style.background='rgba(138,42,42,.10)';
+        warnEl.style.color='var(--red)';
+        warnEl.style.border='1px solid rgba(138,42,42,.3)';
+        warnEl.innerHTML='⚠ 空間使用已達 '+pct.toFixed(0)+'%，建議立即匯出 JSON 備份，並清理不需要的舊照片。';
+      } else if(pct>=60){
+        warnEl.style.display='block';
+        warnEl.style.background='rgba(184,124,42,.10)';
+        warnEl.style.color='#7a5010';
+        warnEl.style.border='1px solid rgba(184,124,42,.3)';
+        warnEl.innerHTML='ℹ 空間使用已達 '+pct.toFixed(0)+'%，請留意照片累積量，建議定期匯出備份。';
+      } else {
+        warnEl.style.display='none';
+      }
+    }
+    return pct; // 供 saveSpec 使用
+  }catch(e){
+    if(el)el.textContent='計算失敗：'+e.message;
+  }
+  return 0;
+}
+
+// ═══ Remember last settings ═══
+function saveUISetting(key,val){try{localStorage.setItem('ui_'+key,val);}catch(e){}}
+function loadUISetting(key,def){try{return localStorage.getItem('ui_'+key)||def;}catch(e){return def;}}
+
+// ── Fix 7: Search clear helpers ──
+function toggleClearBtn(inputId, btnId){
+  const inp=document.getElementById(inputId);
+  const btn=document.getElementById(btnId);
+  if(btn) btn.classList.toggle('visible', !!(inp&&inp.value));
+}
+function clearSearch(inputId, btnId, renderFn){
+  const inp=document.getElementById(inputId);
+  if(inp) inp.value='';
+  const btn=document.getElementById(btnId);
+  if(btn) btn.classList.remove('visible');
+  if(renderFn) renderFn();
+}
+
+// Pinch zoom: handled natively by browser (no maximum-scale in viewport meta)
+
+window.addEventListener('beforeunload',e=>{if(_formDirty){e.preventDefault();e.returnValue='';}});
+
+async function init(){
+  await openDB();await loadData();await seedTestData();
+  loadApiKeys();
+  // Restore last spec view mode
+  const savedMode=loadUISetting('specView','grid');
+  specViewMode=savedMode;
+  document.getElementById('viewGrid').classList.toggle('active',savedMode==='grid');
+  document.getElementById('viewList').classList.toggle('active',savedMode==='list');
+  // Restore last customer
+  const lastCustId=loadUISetting('lastCustId','');
+  const lastCust=customers.find(c=>c.id===lastCustId);
+  if(lastCust){
+    curCustId=lastCustId;
+    document.getElementById('specListTitle').textContent=lastCust.name+' — 產品列表';
+  }
+  // Prevent scroll wheel from accidentally changing number inputs
+  document.addEventListener('wheel', function(e){
+    if(document.activeElement.type==='number'){
+      e.preventDefault();
+      e.target.blur(); // 主動移除焦點，避免使用者誤以為滾輪仍可操作
+    }
+  },{passive:false});
+  renderCustomers();
+  history.replaceState({layer:'page',v:'customers'},'','');
+}
+
+init();
+</script>
+</body>
+</html>
